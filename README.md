@@ -48,7 +48,25 @@ The game also works in phone and tablet browsers (Chrome on Android, Safari on i
 - `js/engine.js`: rules engine (movement, zones of control, supply, combat, production, diplomacy, surrender, turn order)
 - `js/ai.js`: computer player
 - `js/ui.js`: rendering and input
+- `js/analytics.js`: anonymous usage counting on the public site (GoatCounter)
+- `js/native.js`: Android app only (Back button handling)
+- `manifest.webmanifest`, `icons/`: web app manifest and icons
+- `tools/make-icons.py`: draws the icons (`python tools/make-icons.py`, needs Pillow)
+- `app/`: the Android app (see below)
 - `tools/build-map.js`: regenerates `js/mapdata.js` from Natural Earth 1:50m admin-0 countries (public domain): `node tools/build-map.js ne_50m_admin_0_countries.geojson`
+
+## Android app
+
+`app/` wraps the same game in a native Android app with [Capacitor](https://capacitorjs.com/). The app bundles the game files, so it works offline, and keeps its own saved game.
+
+To build it you need Node.js, JDK 21 and the Android SDK (Android Studio installs both), with `JAVA_HOME` and `ANDROID_HOME` set. Then, from `app/`:
+
+```
+npm install
+npm run apk
+```
+
+This copies the game into `app/www/`, syncs it into the Android project and builds `app/android/app/build/outputs/apk/debug/app-debug.apk`, which you can install on a phone directly. After changing the game, run `npm run apk` again. `npm run icons` regenerates the Android icons and splash screen from `app/assets/`. A Play Store release needs a signed bundle (`npm run bundle`) and a Play developer account.
 
 ## Licence
 

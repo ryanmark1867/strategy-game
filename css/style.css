@@ -83,7 +83,9 @@ table.ut td, table.ut th { border: 1px solid #ccd; padding: 2px 8px; text-align:
 #zoombar button:hover { background: #fff; }
 
 /* ---------- touch devices and small screens ---------- */
-#app { height: 100vh; height: 100dvh; }
+#app { height: 100vh; height: 100dvh; box-sizing: border-box; background: #1f2731;
+  /* keep clear of notches, status bars and gesture bars (phones, and the Android app which draws edge to edge) */
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
 #mapwrap { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #map { touch-action: none; }
 html, body { overscroll-behavior: none; }
@@ -101,12 +103,12 @@ html, body { overscroll-behavior: none; }
 /* phones in portrait: the side panel becomes a bottom panel that can be hidden */
 @media (max-width: 760px) and (orientation: portrait) {
   body { font-size: 13px; }
-  #top { gap: 6px; padding: 4px 6px; padding-top: max(4px, env(safe-area-inset-top)); }
+  #top { gap: 6px; padding: 4px 6px; }
   #top .brand, #top .spacer { display: none; }
   #date { font-size: 14px; }
   #top button { padding: 4px 8px; font-size: 13px; }
   main { flex-direction: column; }
-  #side { width: auto; height: 42%; border-left: none; border-top: 2px solid #1f2731; padding-bottom: env(safe-area-inset-bottom); }
+  #side { width: auto; height: 42%; border-left: none; border-top: 2px solid #1f2731; }
   #sideToggle { display: block; position: sticky; top: 0; z-index: 2; width: 100%; border-radius: 0; border: none; border-bottom: 1px solid #0002; background: #dfe5eb; font-weight: 600; min-height: 34px; }
   body.sideClosed #side { height: auto; flex: none; overflow: hidden; }
   body.sideClosed #side section { display: none; }

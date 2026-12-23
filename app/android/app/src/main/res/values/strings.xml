@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Europe Aflame</string>
+    <string name="title_activity_main">Europe Aflame</string>
+    <string name="package_name">io.github.ryanmark1867.europeaflame</string>
+    <string name="custom_url_scheme">io.github.ryanmark1867.europeaflame</string>
+</resources>

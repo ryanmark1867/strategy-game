@@ -1,0 +1,22 @@
+{
+  "name": "europe-aflame-android",
+  "private": true,
+  "description": "Android app wrapper (Capacitor) for the Europe Aflame web game in the folder above.",
+  "license": "MIT",
+  "scripts": {
+    "copy-web": "node scripts/copy-web.js",
+    "sync": "npm run copy-web && npx cap sync android",
+    "icons": "npx capacitor-assets generate --android",
+    "apk": "npm run sync && cd android && gradlew.bat assembleDebug",
+    "bundle": "npm run sync && cd android && gradlew.bat bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.1"
+  }
+}

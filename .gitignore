@@ -10,3 +10,9 @@
 Thumbs.db
 .DS_Store
 node_modules/
+
+# Android app: copied web files and keystores
+app/www/
+*.jks
+*.keystore
+dist/
