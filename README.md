@@ -3,6 +3,9 @@
 A browser-based grand-strategy wargame of the Second World War in Europe, North Africa and the Middle East.
 It is a static web app (HTML, CSS and plain JavaScript on a canvas) with no build step and no backend.
 
+<p align="center"><img src="docs/western-front-screenshot.jpg" alt="The hex map of Western Europe in the game: Britain, France, the Low Countries, western Germany, Switzerland and northern Italy, with unit counters, cities and the 1939 rail network" width="600"></p>
+<p align="center"><em>The Western Front: France, the Low Countries, western Germany and the Alps, with the 1939 rail network.</em></p>
+
 ## Play
 
 Clone the repository (or download it as a zip from GitHub), then open `index.html` in Edge, Chrome or Firefox by double-clicking it. From PowerShell, in the repository folder:
