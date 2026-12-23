@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Europe Aflame — WW2 Hex Strategy</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand">Europe Aflame</div>
+    <div id="date"></div>
+    <div id="who"></div>
+    <div id="phase"></div>
+    <div id="money"></div>
+    <div class="spacer"></div>
+    <button id="btnPhase" class="primary"></button>
+    <button id="btnUndo" title="Undo the last move or build (Ctrl+Z)">↶ Undo</button>
+    <button id="btnBuild">Build</button>
+    <button id="btnDiplo">Diplomacy</button>
+    <button id="btnHelp">Rules</button>
+    <button id="btnSave">Save</button>
+    <button id="btnMenu">New game</button>
+  </header>
+  <main>
+    <div id="mapwrap"><canvas id="map"></canvas><div id="tip"></div><div id="toast"></div><div id="busy"></div>
+      <div id="zoombar"><button id="zoomIn" title="Zoom in (+)">+</button><button id="zoomOut" title="Zoom out (−)">−</button><button id="zoomFit" title="Show whole map (0)">⤢</button></div>
+      <div id="legend">Left-click: select / move · Shift+click: select whole stack · Drag: pan · Wheel, + / − keys or buttons: zoom · Right-click own unit then enemy: attack (Combat phase)</div>
+    </div>
+    <aside id="side">
+      <section id="hexinfo"><h3>Hex</h3><div id="hexbody" class="muted">Click a hex.</div></section>
+      <section id="buildbox" class="hidden"><h3>Build units <span id="buildwhere" class="muted"></span></h3><div id="buildlist"></div></section>
+      <section id="powers"><h3>Powers</h3><div id="powerlist"></div></section>
+      <section id="logbox"><h3>Log</h3><div id="log"></div></section>
+    </aside>
+  </main>
+</div>
+
+<div id="startOv" class="overlay">
+  <div class="dialog wide">
+    <h1>Europe Aflame</h1>
+    <p class="muted">A grand-strategy hex wargame of the Second World War in Europe, one month per turn.</p>
+    <div class="row">
+      <div class="col">
+        <h3>Scenario</h3>
+        <div id="scenList"></div>
+      </div>
+      <div class="col">
+        <h3>Players</h3>
+        <label><input type="radio" name="mode" value="single" checked> Single player against the computer</label>
+        <label><input type="radio" name="mode" value="hot"> Hot-seat (several people, one screen)</label>
+        <div id="singleOpts">
+          <p>Your country (the computer plays everyone else — your historical enemies and your allies):</p>
+          <div id="countryPick" class="pickgrid"></div>
+        </div>
+        <div id="hotOpts" class="hidden">
+          <p>Who controls each power?</p>
+          <div id="hotGrid"></div>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btnLoad">Load saved game</button>
+      <button id="btnRulesStart">Rules</button>
+      <button id="btnStart" class="primary">Start</button>
+    </div>
+  </div>
+</div>
+
+<div id="handOv" class="overlay hidden"><div class="dialog"><h2 id="handTitle"></h2><p id="handText"></p><div class="actions"><button id="btnHand" class="primary">Begin turn</button></div></div></div>
+<div id="overOv" class="overlay hidden"><div class="dialog"><h2 id="overTitle"></h2><p id="overText"></p><div class="actions"><button id="btnOverMap">View map</button><button id="btnOverNew" class="primary">New game</button></div></div></div>
+<div id="diploOv" class="overlay hidden"><div class="dialog"><h2>Diplomacy</h2><div id="diploBody"></div><div class="actions"><button id="btnDiploClose" class="primary">Close</button></div></div></div>
+<div id="popup" class="hidden"></div>
+
+<div id="helpOv" class="overlay hidden"><div class="dialog wide help">
+<h2>Rules</h2>
+<p class="muted">Mechanics are in the spirit of the classic monthly grand-strategy board wargames. Where the brief fixed a rule (counters, stacking, combat formula, one month per turn) that rule is used exactly.</p>
+<h3>Sequence of play</h3>
+<p>Each turn is one month. The six major powers take their turns in the order <b>Germany, Italy, United Kingdom, France, Soviet Union, United States</b>. A power's turn has two phases:</p>
+<ol>
+<li><b>Movement</b> — income is received at the start of the turn, units recover and supply is checked. Order new units and move any units you control. <i>Undo</i> (or Ctrl+Z) takes back moves and orders one at a time until you enter the Combat phase.</li>
+<li><b>Combat</b> — each of your units may attack once (alone, or together in a battle royale). Then press <i>End turn</i>: aircraft that flew out to the front return to their airfields.</li>
+</ol>
+<p>When all six have moved the date advances one month. Powers that have surrendered are skipped. Minor countries allied to a major power are moved by that power's player.</p>
+<h3>Counters</h3>
+<p>Each square counter shows the unit symbol and <b>attack – defence – movement</b>. Values reduced by combat are shown in yellow; dimmed counters have no movement left. <i>OOS</i> marks units out of supply.</p>
+<table class="ut"><tr><th>Unit</th><th>A-D-M</th><th>Cost</th><th>Notes</th></tr>
+<tr><td>Infantry</td><td>3-4-3</td><td>8</td><td>Land</td></tr>
+<tr><td>Armour</td><td>6-4-5</td><td>14</td><td>Land. German armour 7-4-6.</td></tr>
+<tr><td>Artillery</td><td>3-2-2</td><td>10</td><td>Land. May bombard units two hexes away (one hex between) at <b>double</b> attack.</td></tr>
+<tr><td>Fighter squadron</td><td>3-5-8</td><td>12</td><td>Air. Attacks only fighters and bombers. British fighters defend at 6.</td></tr>
+<tr><td>Bomber squadron</td><td>3-2-10</td><td>14</td><td>Air. Attacks ground units, ships and grounded fighters; <b>double</b> attack against ground or naval units in a hex with no enemy fighters.</td></tr>
+<tr><td>Destroyer</td><td>3-3-8</td><td>10</td><td>Naval. Attacks ships only.</td></tr>
+<tr><td>Submarine</td><td>4-2-6</td><td>10</td><td>Naval. May only attack ships.</td></tr>
+<tr><td>Battleship</td><td>7-7-5</td><td>22</td><td>Naval. Attacks ships, and bombards land units in adjacent shore hexes.</td></tr>
+<tr><td>Aircraft carrier</td><td>6-4-6</td><td>24</td><td>Naval. Attacks ships only.</td></tr></table>
+<p>Modifiers: minor-country land units −1/−1 (Finnish infantry are not reduced, Swiss infantry +1 defence); Italian land units −1/−1; Soviet infantry −1 attack before 1943, Soviet armour −1 attack before 1942 and +1 from 1943; US bombers +1 attack.</p>
+<h3>Stacking</h3>
+<p>Units of the same country, or of countries allied to each other, may share a hex: up to <b>3 land</b> and <b>3 air</b> units per hex, any number of ships. Two powers count as allied when they are on the same side (Axis: Germany, Italy; Allies: UK, France, USSR, USA), both are at war with the other side, and they are not at war with each other — so the neutral USSR or USA of 1939 cannot stack with Britain.</p>
+<h3>Movement</h3>
+<ul>
+<li><b>Land</b>: costs 1 per clear or desert hex, 2 forest, 3 mountain or swamp. Units may not enter sea, neutral territory or enemy-occupied hexes. Entering a hex adjacent to an enemy land unit (its zone of control) ends movement. Land units take control of enemy hexes they enter. A unit may move several times in a turn while it has movement left.</li>
+<li><b>Sea transport</b>: a land unit that has not yet moved and starts in a friendly port may instead sail up to 12 sea hexes to any friendly coastal hex, ending its move. It may land on an <b>enemy</b> coastal hex only if a friendly surface warship is within 2 hexes (amphibious invasion). Each turn a power may make as many sea moves as it has surface warships (minimum 1).</li>
+<li><b>Naval</b>: sea hexes and friendly ports only (ports also act as canals, e.g. Kiel or Port Said). Ships may not enter hexes containing enemy units.</li>
+<li><b>Rail</b>: a land unit that starts its turn's move in a city on a rail line (dark lines on the map) may instead travel up to <b>twice</b> its movement allowance along the rails, ending its move. Every hex of the journey must be friendly-controlled and free of enemy units, and the journey stops on entering an enemy zone of control. Rail lines follow the main 1939 lines between cities of the same country.</li>
+<li><b>Air</b>: 1 per hex over any terrain or sea, flying over enemy units if need be. Aircraft are based at airfields in cities. In the Movement phase an air unit either flies to another friendly city (re-basing), or flies to any hex <b>next to an enemy unit</b> (highlighted red) to take part in that turn's attacks. At the end of the Combat phase every surviving air unit that was next to an enemy at the start of combat flies back automatically to the city where it began the turn (or, if that city has been lost or is full, the nearest friendly airfield within range; with none, it is lost).</li>
+<li><b>Production time</b>: an ordered unit is shown as a faded <i>ghost</i> counter on its city with a green countdown of the months left. Infantry take 1 month; armour, artillery, aircraft, destroyers and submarines 2; battleships and carriers 4. The unit appears at the start of your turn when the countdown runs out and may move and attack at once. If the city falls first, the unit is lost; if the city's stack is full, it waits.</li>
+</ul>
+<h3>Combat</h3>
+<p>In the Combat phase, <b>right-click one of your units</b> (on the map, or in the hex panel), then <b>right-click an enemy unit it can reach</b> (red outline). If the enemy hex holds several units, pick the target from the menu. Hover to preview the result first.</p>
+<p><b>Result = attacker's attack − defender's defence.</b> If the result is negative, the attacker's attack strength is reduced by that amount; if positive, the defender's defence strength is reduced by that amount; zero has no effect. <b>A unit whose attack or defence is reduced to 0 or less is eliminated.</b> Each unit may attack once per turn; an enemy unit may be attacked any number of times.</p>
+<p><b>Battle royale</b>: when two or more of your units can attack the same enemy hex (from any number of hexes), right-click that enemy hex without choosing an attacker (or pick the option at the bottom of the target menu). All of them attack together: their attack strengths (with any doubling) are added up, against the sum of the defence of <b>every</b> enemy unit in the hex plus the hex's terrain bonus counted once. A positive result is taken as defence losses by the defenders, a negative one as attack losses by the attackers — in each case the weakest unit first, until it is eliminated, then the next. Every participant has used its attack for the turn. If the hex is cleared, adjacent land attackers advance into it, up to the stacking limit.</p>
+<ul>
+<li>Defender terrain bonus (land units in land hexes only): forest/swamp +1, mountain +2, city +1, fortress +3 (Maginot Line, West Wall, Mannerheim Line, Gibraltar, Malta, Tobruk, Sevastopol, Leningrad, Liège). Bonuses do not add up — the highest applies. Bombers ignore it. Losses come off the unit's own defence, not the bonus.</li>
+<li>Out-of-supply units attack at half strength.</li>
+<li>Attacks are against adjacent units, except artillery bombardment (two hexes away, double attack).</li>
+<li>Land units attack land units in land hexes; they may attack aircraft only in a hex with no enemy land units.</li>
+<li>Fighters attack fighters and bombers. Bombers attack land units, ships, and fighters sitting on their airfields; against land or naval units in a hex containing no enemy fighters they attack at <b>double</b> strength.</li>
+<li>Destroyers, submarines and carriers attack ships only. Battleships attack ships and also land units in adjacent shore (coastal) hexes. Ships at sea can only be attacked by ships and bombers.</li>
+<li>If an adjacent land attacker eliminates the last enemy unit in a land hex, it advances into that hex.</li>
+</ul>
+<h3>Supply and recovery</h3>
+<p>At the start of your turn each unit is checked for supply: it must trace a path of any length through friendly-controlled land hexes, free of enemy units, to a supply source. Sources are friendly-held cities of your own side's countries, and any friendly-held port with no enemy warship adjacent. Supply cannot be traced <i>through</i> an enemy zone of control unless a friendly land unit stands in that hex. Ships at sea are always in supply.</p>
+<ul><li>In supply and not adjacent to an enemy: attack and defence each recover 1 point (up to the printed value).</li>
+<li>Out of supply: defence −1 (attrition; a unit at 0 is lost), half movement, half attack.</li></ul>
+<h3>Production</h3>
+<p>Each turn a power receives income: the value of the cities it (and its minor allies) controls — half value for conquered foreign cities — plus a base amount (UK +6 for the Empire, USSR +5 for the Urals and Siberia, USA +10 while neutral and +30 at war, France in exile +4). New units cost the amount in the table, are ordered in the Movement phase in a home or colonial city you control (ships: coastal cities), and arrive after their production time. The USA has no home on the map: once at war it builds in British ports, and may build ships at the western map edge at any time. Free France builds in the French cities it holds or in British ports. Minor countries do not build.</p>
+<h3>Diplomacy and neutrals</h3>
+<ul>
+<li>Neutral countries cannot be entered. Use <i>Diplomacy</i> to declare war on a neutral minor or a major power of the other side. The USA cannot declare war on a major power before December 1941.</li>
+<li>A minor country you attack joins the major power that is at war with you (Britain first, then France, the USSR, the USA, Germany, Italy) and is moved by that player; otherwise it defends on its own.</li>
+<li>Historical entry: Italy goes to war with Britain and France in June 1940, Germany and Italy with the USSR in June 1941, and the USA with Germany and Italy in December 1941 — unless it has happened already. Computer-controlled Germany and Italy also follow the historical invasions of Denmark, Norway, the Low Countries, Greece and Yugoslavia.</li>
+<li>When Warsaw falls while the Nazi–Soviet pact holds, the USSR occupies eastern Poland; from June 1940 it also annexes the Baltic states and Bessarabia.</li>
+</ul>
+<h3>Conquest and victory</h3>
+<ul>
+<li>A minor country surrenders when an enemy takes its capital: its units are removed and its territory passes to the conqueror.</li>
+<li>France surrenders when Paris falls (unoccupied France and its colonies become neutral Vichy France). In the 1941 and 1944 scenarios France plays as Free France and becomes a full power again if Paris is liberated.</li>
+<li>Italy surrenders when Rome falls (Germany takes over its territory); Britain when London falls; the USSR when Moscow and either Leningrad or Stalingrad have fallen; Germany when Berlin falls.</li>
+<li><b>Allied victory</b>: Germany surrenders. <b>Axis victory</b>: both Britain and the USSR surrender. If neither happens by the end of December 1945, the Axis wins if it holds at least half of the objective cities (gold rings on the map), otherwise the Allies win.</li>
+</ul>
+<h3>Map</h3>
+<p>Each hex is about 68 km across (Belgium covers 7 hexes). The Dardanelles and Bosporus are open water, so ships can pass between the Mediterranean and the Black Sea. Borders are those of 1 September 1939; each scenario then sets who controls what. Coastlines derive from Natural Earth public-domain data.</p>
+<div class="actions"><button id="btnHelpClose" class="primary">Close</button></div>
+</div></div>
+
+<script src="js/mapdata.js"></script>
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

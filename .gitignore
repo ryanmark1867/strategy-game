@@ -1,0 +1,12 @@
+# Local tool settings
+.claude/
+
+# Natural Earth source data for tools/build-map.js (download separately)
+*.geojson
+
+# Editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+node_modules/

@@ -1,0 +1,83 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, "Segoe UI", sans-serif; color: #1d232b; background: #2b3440; }
+#app { display: flex; flex-direction: column; height: 100vh; }
+#top { display: flex; align-items: center; gap: 12px; padding: 6px 10px; background: #1f2731; color: #e9edf2; flex-wrap: wrap; }
+#top .brand { font-weight: 700; letter-spacing: .04em; color: #f0c96a; }
+#date { font-weight: 700; font-size: 16px; }
+#who { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+#who .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #0006; }
+#phase, #money { color: #c3ccd6; }
+.spacer { flex: 1; }
+button { font: inherit; padding: 5px 11px; border-radius: 5px; border: 1px solid #8893a0; background: #f3f5f7; color: #1d232b; cursor: pointer; }
+button:hover:not(:disabled) { background: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: #c8891f; border-color: #8a5d12; color: #fff; font-weight: 600; }
+button.primary:hover:not(:disabled) { background: #dd9a2a; }
+main { flex: 1; display: flex; min-height: 0; }
+#mapwrap { flex: 1; position: relative; overflow: hidden; background: #8fb7d8; }
+#map { display: block; width: 100%; height: 100%; cursor: default; }
+#legend { position: absolute; left: 8px; bottom: 6px; background: #ffffffd0; padding: 3px 8px; border-radius: 4px; font-size: 12px; color: #333; pointer-events: none; }
+#tip { position: absolute; pointer-events: none; background: #1f2731ee; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 12px; display: none; white-space: nowrap; z-index: 5; }
+#toast { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: #1f2731ee; color: #ffe9b0; padding: 6px 14px; border-radius: 6px; display: none; z-index: 6; }
+#busy { position: absolute; top: 10px; right: 10px; background: #8a1f1fdd; color: #fff; padding: 5px 12px; border-radius: 6px; display: none; }
+#side { width: 360px; background: #eef1f4; overflow-y: auto; border-left: 1px solid #0003; display: flex; flex-direction: column; }
+#side section { padding: 8px 10px; border-bottom: 1px solid #0001; }
+#side h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #4a5562; }
+#logbox { flex: 1; min-height: 160px; }
+#log { font-size: 12px; max-height: 340px; overflow-y: auto; }
+#log div { padding: 2px 0; border-bottom: 1px dotted #0001; }
+#log .t { color: #7a8591; margin-right: 4px; }
+#log .cmb { color: #7a1c1c; } #log .cap { color: #1c4f7a; } #log .big { font-weight: 700; color: #6b3d00; } #log .dip { color: #6b1f7a; } #log .month { font-weight: 700; color: #333; background: #dde3ea; } #log .turn { color: #555; } #log .bld { color: #2f6b2f; }
+.muted { color: #6c7783; }
+.hidden { display: none !important; }
+.urow { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 4px; cursor: pointer; border: 2px solid transparent; }
+.urow:hover { background: #dfe6ee; }
+.urow.sel { border-color: #e0a020; background: #fff6dc; }
+.urow.att { border-color: #c0302a; background: #fde4e2; }
+.urow canvas { flex: none; }
+.urow .nm { font-weight: 600; }
+.urow .st { font-size: 12px; color: #5d6873; }
+.hexfacts { font-size: 13px; margin-bottom: 6px; }
+.btnrow { display: flex; gap: 6px; margin: 4px 0; flex-wrap: wrap; }
+.btnrow button { padding: 3px 8px; font-size: 12px; }
+.brow { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.brow button { flex: 1; text-align: left; }
+.brow.on button { outline: 2px solid #e0a020; }
+.prow { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 1px 0; }
+.prow .sw { width: 12px; height: 12px; border-radius: 2px; }
+.prow.cur { font-weight: 700; }
+.prow.dead { text-decoration: line-through; color: #999; }
+.overlay { position: fixed; inset: 0; background: #0b111899; display: flex; align-items: center; justify-content: center; z-index: 20; }
+.dialog { background: #f7f8fa; border-radius: 10px; padding: 18px 22px; max-width: 520px; width: 92vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 40px #0008; }
+.dialog.wide { max-width: 900px; }
+.dialog h1 { margin: 0 0 4px; color: #8a5d12; }
+.row { display: flex; gap: 22px; flex-wrap: wrap; }
+.col { flex: 1; min-width: 300px; }
+.dialog label { display: block; margin: 4px 0; cursor: pointer; }
+.scen { border: 2px solid #ccd3da; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; cursor: pointer; }
+.scen.on { border-color: #c8891f; background: #fff7e6; }
+.scen b { display: block; }
+.scen span { font-size: 12px; color: #5d6873; }
+.pickgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pick { border: 2px solid #ccd3da; border-radius: 6px; padding: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.pick.on { border-color: #c8891f; background: #fff7e6; }
+.pick .sw, .hotrow .sw { width: 14px; height: 14px; border-radius: 3px; }
+.hotrow { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.hotrow span { width: 130px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+#popup { position: fixed; z-index: 30; background: #fff; border: 1px solid #333; border-radius: 6px; box-shadow: 0 4px 16px #0006; padding: 4px; min-width: 240px; }
+#popup .ph { font-size: 12px; color: #555; padding: 2px 6px; }
+#popup .pi { padding: 4px 6px; cursor: pointer; display: flex; gap: 8px; align-items: center; border-radius: 4px; }
+#popup .pi:hover { background: #ffe9c2; }
+.help h3 { margin: 14px 0 4px; color: #8a5d12; }
+.help p, .help li { font-size: 13.5px; }
+table.ut { border-collapse: collapse; font-size: 13px; }
+table.ut td, table.ut th { border: 1px solid #ccd; padding: 2px 8px; text-align: left; }
+.drow { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px dotted #0002; }
+.drow .sw { width: 12px; height: 12px; border-radius: 2px; }
+.drow .nm { flex: 1; }
+.drow .stt { width: 110px; font-size: 12px; }
+#popup .pi.roy { background: #fff3d6; border: 1px solid #e0a030; margin-top: 2px; }
+#zoombar { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
+#zoombar button { width: 34px; height: 34px; font-size: 20px; line-height: 1; padding: 0; border-radius: 6px; border: 1px solid #889; background: #fffe; cursor: pointer; }
+#zoombar button:hover { background: #fff; }

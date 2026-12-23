@@ -1,0 +1,43 @@
+# Europe Aflame — WW2 hex strategy game
+
+A browser-based grand-strategy wargame of the Second World War in Europe, North Africa and the Middle East.
+It is a static web app (HTML, CSS and plain JavaScript on a canvas) with no build step and no backend.
+
+## Play
+
+Clone the repository (or download it as a zip from GitHub), then open `index.html` in Edge, Chrome or Firefox by double-clicking it. From PowerShell, in the repository folder:
+
+```powershell
+Start-Process .\index.html
+```
+
+Or serve it locally and open http://localhost:8765:
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1
+```
+
+Saved games live in the browser's local storage (one save slot).
+
+## What's in it
+
+- Hex map from the Trondheim area in the north to Asyut in the south, and from the Atlantic off Portugal to the Urals. One hex is about 68 km across, so Belgium covers 7 hexes. The map uses 1939 borders; each scenario then sets who holds what. Terrain is clear, forest, mountain, swamp, desert and sea. There are about 175 cities and several fortified lines.
+- Square counters show attack-defence-movement for infantry, armour, artillery, fighter and bomber squadrons, destroyers, submarines, battleships and aircraft carriers.
+- Six playable powers: Germany, Italy, UK, France, USSR and USA. The minor countries are neutral, or are allies run by their major power.
+- Four scenarios: 1 Sep 1939, 1 Apr 1940, 1 Jun 1941 and 1 Jun 1944.
+- Hot-seat play (each power set to Human or Computer), or single player where the computer runs every power except yours.
+- Rail lines (main 1939 lines, within each country) let ground units starting in a city move up to twice their allowance by rail.
+- Aircraft are based in cities and fly out to the front to join attacks, then return to base after combat. Fighters attack aircraft. Bombers attack ground units, ships and grounded fighters, at double strength against hexes with no enemy fighters. Artillery can bombard two hexes away at double strength. Battleships bombard coastal hexes.
+- Battle royale: every unit that can reach one enemy hex attacks it together, summed attack against summed defence.
+- Units take 1–4 months to build. Orders show as ghost counters with a countdown on their city. Moves and orders can be undone (Undo button or Ctrl+Z) until combat starts.
+- Combat uses the brief's formula (attack − defence; a loss comes off the attacker's attack or the defender's defence; a unit at 0 is eliminated). Click **Rules** in the game for the full rules: sequence of play, supply, terrain, sea transport and invasions, production, entry of neutrals, surrender and victory.
+
+## Files
+
+- `index.html`, `css/style.css`: page and rules panel
+- `js/mapdata.js`: generated hex grid (terrain and 1939 nationality per hex)
+- `js/data.js`: factions, unit types, cities, scenarios and historical events
+- `js/engine.js`: rules engine (movement, zones of control, supply, combat, production, diplomacy, surrender, turn order)
+- `js/ai.js`: computer player
+- `js/ui.js`: rendering and input
+- `tools/build-map.js`: regenerates `js/mapdata.js` from Natural Earth 1:50m admin-0 countries (public domain): `node tools/build-map.js ne_50m_admin_0_countries.geojson`
