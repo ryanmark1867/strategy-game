@@ -41,3 +41,9 @@ Saved games live in the browser's local storage (one save slot).
 - `js/ai.js`: computer player
 - `js/ui.js`: rendering and input
 - `tools/build-map.js`: regenerates `js/mapdata.js` from Natural Earth 1:50m admin-0 countries (public domain): `node tools/build-map.js ne_50m_admin_0_countries.geojson`
+
+## Licence
+
+The game is released under the [MIT License](LICENSE): you may use, copy, modify and distribute it, including commercially, as long as the copyright notice and licence text are kept.
+
+The map is derived from [Natural Earth](https://www.naturalearthdata.com/) data, which is in the public domain.
