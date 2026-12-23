@@ -77,27 +77,34 @@ for (let i = 0; i < NH; i++) {
   for (const [code, poly] of FORT_ZONES) if (NAT[i] === code && pip(LL[i], poly)) FORT[i] = true;
 }
 const CITY_HEXES = []; for (let i = 0; i < NH; i++) if (CITY[i]) CITY_HEXES.push(i);
-// ---------- railways: each line is traced hex by hex inside its own country ----------
-const RAIL_EDGE = new Set(), RAIL_HEX = new Set(), RAIL_PATHS = [];
+// ---------- railways: each line is traced hex by hex inside the countries it joins ----------
+// Lines join only cities of the same gauge, so the standard, Russian, Iberian and Irish networks never touch.
+const RAIL_EDGE = new Set(), RAIL_HEX = new Set(), RAIL_PATHS = [], RAIL_HEX_GAUGE = new Map(), RAIL_SKIPPED = [];
 const edgeKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
-for (const [na, nb] of RAILS) {
-  const A = CITY_BY_NAME[na], B = CITY_BY_NAME[nb]; if (!A || !B) continue;
-  const inside = h => NAT[h] === A.nat || h === B.hex;
+const cityGauge = c => RAIL_GAUGE_CITY[c.name] || RAIL_GAUGE[c.nat] || 'standard';
+for (const [na, nb, via] of RAILS) {
+  const A = CITY_BY_NAME[na], B = CITY_BY_NAME[nb]; if (!A || !B) { RAIL_SKIPPED.push(`${na}–${nb}: unknown city`); continue; }
+  const gauge = cityGauge(A);
+  if (cityGauge(B) !== gauge) { RAIL_SKIPPED.push(`${na}–${nb}: break of gauge`); continue; }
+  const nats = new Set([A.nat, B.nat, ...(via || [])]);
+  const inside = h => nats.has(NAT[h]) || h === B.hex;
   const dist = new Map([[A.hex, 0]]), prev = new Map(), pq = [[0, A.hex]];
   while (pq.length) {
     let bi = 0; for (let i = 1; i < pq.length; i++) if (pq[i][0] < pq[bi][0]) bi = i;
     const [c, h] = pq.splice(bi, 1)[0]; if (h === B.hex) break; if (c > dist.get(h)) continue;
     for (const n of NB[h]) {
       if (n < 0 || !isLand(n) || !inside(n)) continue;
+      if (RAIL_HEX_GAUGE.has(n) && RAIL_HEX_GAUGE.get(n) !== gauge) continue; // never share a hex with another gauge
       const nc = c + ({ c: 1, d: 1, f: 1.3, s: 2, m: 2.5 }[TER[n]]) + 0.02 * hexDist(n, B.hex);
       if (nc < (dist.has(n) ? dist.get(n) : 1e9)) { dist.set(n, nc); prev.set(n, h); pq.push([nc, n]); }
     }
   }
-  if (!dist.has(B.hex)) continue;
+  if (!dist.has(B.hex)) { RAIL_SKIPPED.push(`${na}–${nb}: no land route`); continue; }
   const path = [B.hex]; while (path[path.length - 1] !== A.hex) path.push(prev.get(path[path.length - 1]));
-  RAIL_PATHS.push(path);
-  for (let i = 0; i < path.length; i++) { RAIL_HEX.add(path[i]); if (i) RAIL_EDGE.add(edgeKey(path[i - 1], path[i])); }
+  path.gauge = gauge; RAIL_PATHS.push(path);
+  for (let i = 0; i < path.length; i++) { RAIL_HEX.add(path[i]); RAIL_HEX_GAUGE.set(path[i], gauge); if (i) RAIL_EDGE.add(edgeKey(path[i - 1], path[i])); }
 }
+if (RAIL_SKIPPED.length && typeof console !== 'undefined') console.warn('Rail lines not built:', RAIL_SKIPPED.join('; '));
 const capitalHex = f => { const n = CAPITAL_OF[f]; return n && CITY_BY_NAME[n] ? CITY_BY_NAME[n].hex : -1; };
 
 // ---------- state ----------

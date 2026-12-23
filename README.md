@@ -26,7 +26,7 @@ Saved games live in the browser's local storage (one save slot).
 - Six playable powers: Germany, Italy, UK, France, USSR and USA. The minor countries are neutral, or are allies run by their major power.
 - Four scenarios: 1 Sep 1939, 1 Apr 1940, 1 Jun 1941 and 1 Jun 1944.
 - Hot-seat play (each power set to Human or Computer), or single player where the computer runs every power except yours.
-- Rail lines (main 1939 lines, within each country) let ground units starting in a city move up to twice their allowance by rail.
+- Rail lines (the main 1939 lines, including cross-border links) let ground units starting in a city move up to twice their allowance by rail. Each track gauge is a separate network with no through running at a break of gauge: standard gauge across most of Europe, Russian broad gauge in the USSR and Finland, Iberian gauge in Spain and Portugal, and Irish gauge in Ireland.
 - Aircraft are based in cities and fly out to the front to join attacks, then return to base after combat. Fighters attack aircraft. Bombers attack ground units, ships and grounded fighters, at double strength against hexes with no enemy fighters. Artillery can bombard two hexes away at double strength. Battleships bombard coastal hexes.
 - Battle royale: every unit that can reach one enemy hex attacks it together, summed attack against summed defence.
 - Units take 1–4 months to build. Orders show as ghost counters with a countdown on their city. Moves and orders can be undone (Undo button or Ctrl+Z) until combat starts.

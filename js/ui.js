@@ -88,14 +88,17 @@ function draw() {
   }
   // railways
   if (R > 2.5) {
-    const line = (w, col, dash) => {
+    // each track gauge has its own colour, so the breaks of gauge at borders are visible
+    const line = (w, col, dash, gauge) => {
       ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []);
-      for (const path of RAIL_PATHS) path.forEach((h, k) => { const [x, y] = P(h); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      for (const path of RAIL_PATHS) if (path.gauge === gauge) path.forEach((h, k) => { const [x, y] = P(h); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
       ctx.stroke(); ctx.setLineDash([]);
     };
     ctx.lineJoin = 'round';
-    line(Math.max(1.6, R * 0.16), '#3b2f2a');
-    if (R > 9) line(Math.max(0.8, R * 0.07), '#f3eadf', [R * 0.22, R * 0.22]);
+    for (const [gauge, col] of Object.entries(GAUGE_COL)) {
+      line(Math.max(1.6, R * 0.16), col, null, gauge);
+      if (R > 9) line(Math.max(0.8, R * 0.07), '#f3eadf', [R * 0.22, R * 0.22], gauge);
+    }
   }
   // forts
   if (R > 6) { ctx.fillStyle = '#222'; for (const i of vis) if (FORT[i]) { const [x, y] = P(i); const s = R * 0.16; for (let k = -1; k <= 1; k++) ctx.fillRect(x + k * s * 1.6 - s / 2, y + R * 0.55, s, s); ctx.fillRect(x - s * 2.1, y + R * 0.55 + s, s * 4.2, s * 0.8); } }
@@ -156,6 +159,7 @@ function drawStack(h, [x, y], R) {
   drawCounter(ctx, top, x, y + R * 0.08, s, { dim: controller(top) === p && G.phase === 'move' && (top.mp <= 0 || top.nw), sel: sel.ids.has(top.id) || top.id === attackerId });
   if (list.length > 1) { const bx = x + s / 2 + n * off, by = y - s / 2 - n * off + R * 0.08; ctx.beginPath(); ctx.arc(bx, by, Math.max(6, s * 0.2), 0, 7); ctx.fillStyle = '#111'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.max(9, s * 0.24)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(list.length, bx, by + 0.5); }
 }
+const GAUGE_COL = { standard: '#3b2f2a', Russian: '#8a1c1c', Iberian: '#1f5f8a', Irish: '#2f6b2f' };
 const REACH_COL = { land: 'rgba(255,235,80,.42)', sea: 'rgba(60,220,230,.42)', inv: 'rgba(255,120,30,.45)', air: 'rgba(255,235,80,.42)', strike: 'rgba(255,90,90,.40)', rail: 'rgba(190,120,255,.40)' };
 function ghostUnit(q) { const s = unitStats(q.t, q.o, G.date.y); return { t: q.t, o: q.o, a: s.a, d: s.d, ma: s.a, md: s.d, m: s.m, oos: false }; }
 function drawGhost(q, x, y, R, k) {

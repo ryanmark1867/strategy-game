@@ -367,4 +367,32 @@ const RAILS = [
   ['Ankara', 'Adana'], ['Ankara', 'Erzurum'], ['Izmir', 'Ankara'],
   ['Madrid', 'Barcelona'], ['Madrid', 'Valencia'], ['Madrid', 'Seville'], ['Madrid', 'Bilbao'], ['Madrid', 'La Coruña'], ['Barcelona', 'Valencia'],
   ['Lisbon', 'Porto'], ['Bern', 'Zurich'], ['Dublin', 'Cork'],
+  // ---- cross-border connections as of 1939 (same gauge only; a third element lists countries a line passes through) ----
+  // Germany with its neighbours
+  ['Berlin', 'Poznań'], ['Breslau', 'Kraków'], ['Danzig', 'Gdynia'], ['Königsberg', 'Warsaw'], ['Stettin', 'Danzig', ['POL']],
+  ['Königsberg', 'Kaunas'], ['Vienna', 'Bratislava'], ['Vienna', 'Budapest'], ['Stuttgart', 'Zurich'], ['Munich', 'Bologna'],
+  ['Vienna', 'Trieste'], ['Stuttgart', 'Strasbourg'], ['Frankfurt', 'Metz'], ['Cologne', 'Liège'], ['Essen', 'Amsterdam'],
+  ['Cologne', 'Luxembourg'], ['Hamburg', 'Copenhagen'],
+  // Low Countries, France, Switzerland, Italy
+  ['Lille', 'Brussels'], ['Antwerp', 'Rotterdam'], ['Brussels', 'Luxembourg'], ['Metz', 'Luxembourg'], ['Strasbourg', 'Zurich'],
+  ['Lyon', 'Bern'], ['Bern', 'Milan'], ['Zurich', 'Milan'], ['Lyon', 'Turin'], ['Toulon', 'Genoa'],
+  // Baltic states and Poland
+  ['Wilno', 'Kaunas'], ['Kaunas', 'Riga'], ['Riga', 'Tallinn'], ['Lwów', 'Chișinău'], ['Lwów', 'Budapest'],
+  // Danube and Balkans
+  ['Bratislava', 'Budapest'], ['Budapest', 'Belgrade'], ['Budapest', 'Zagreb'], ['Budapest', 'Cluj'], ['Trieste', 'Zagreb'],
+  ['Belgrade', 'Sofia'], ['Skopje', 'Salonika'], ['Sofia', 'Istanbul'], ['Salonika', 'Istanbul'],
+  // Scandinavia (Swedish and Norwegian standard gauge; Finland is broad gauge, so no link at Haparanda–Tornio)
+  ['Stockholm', 'Oslo'], ['Gothenburg', 'Oslo'], ['Stockholm', 'Trondheim'],
+  // Russian broad gauge: Finland and the Soviet Union
+  ['Viipuri', 'Leningrad'],
+  // Iberian broad gauge: Spain and Portugal
+  ['Madrid', 'Lisbon'], ['La Coruña', 'Porto'],
+  // Irish gauge
+  ['Dublin', 'Belfast'],
+  // Middle East and North Africa
+  ['Adana', 'Aleppo'], ['Haifa', 'Port Said'], ['Algiers', 'Tunis'], ['Oran', 'Casablanca'],
 ];
+// Track gauge by country (default standard, 1435 mm). Lines join only cities of the same gauge, so trains
+// cannot run between networks: there was a break of gauge at every border between them.
+const RAIL_GAUGE = { USSR: 'Russian', FIN: 'Russian', SPA: 'Iberian', POR: 'Iberian', IRE: 'Irish' };
+const RAIL_GAUGE_CITY = { Belfast: 'Irish' };
