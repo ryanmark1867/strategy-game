@@ -19,6 +19,8 @@ python -m http.server 8765 --bind 127.0.0.1
 
 Saved games live in the browser's local storage (one save slot).
 
+The game also works in phone and tablet browsers (Chrome on Android, Safari on iPhone and iPad): tap to select and move, drag to pan, pinch to zoom, long-press for information, and in the Combat phase tap your unit and then the enemy. On a phone in portrait the side panel sits below the map and can be hidden.
+
 ## What's in it
 
 - Hex map from the Trondheim area in the north to Asyut in the south, and from the Atlantic off Portugal to the Urals. One hex is about 68 km across, so Belgium covers 7 hexes. The map uses 1939 borders; each scenario then sets who holds what. Terrain is clear, forest, mountain, swamp, desert and sea. There are about 175 cities and several fortified lines.

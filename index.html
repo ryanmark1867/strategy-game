@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2731">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Europe Aflame — WW2 Hex Strategy</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -26,9 +30,10 @@
   <main>
     <div id="mapwrap"><canvas id="map"></canvas><div id="tip"></div><div id="toast"></div><div id="busy"></div>
       <div id="zoombar"><button id="zoomIn" title="Zoom in (+)">+</button><button id="zoomOut" title="Zoom out (−)">−</button><button id="zoomFit" title="Show whole map (0)">⤢</button></div>
-      <div id="legend">Left-click: select / move · Shift+click: select whole stack · Drag: pan · Wheel, + / − keys or buttons: zoom · Right-click own unit then enemy: attack (Combat phase)</div>
+      <div id="legend"><span class="mouseonly">Left-click: select / move · Shift+click: select whole stack · Drag: pan · Wheel, + / − keys or buttons: zoom · Right-click own unit then enemy: attack (Combat phase)</span><span class="touchonly">Tap: select / move · Double-tap: whole stack · Drag: pan · Pinch: zoom · Long-press: info · Combat: tap your unit, then the enemy</span></div>
     </div>
     <aside id="side">
+      <button id="sideToggle">▾ Hide panel</button>
       <section id="hexinfo"><h3>Hex</h3><div id="hexbody" class="muted">Click a hex.</div></section>
       <section id="buildbox" class="hidden"><h3>Build units <span id="buildwhere" class="muted"></span></h3><div id="buildlist"></div></section>
       <section id="powers"><h3>Powers</h3><div id="powerlist"></div></section>
@@ -139,6 +144,14 @@
 <li>France surrenders when Paris falls (unoccupied France and its colonies become neutral Vichy France). In the 1941 and 1944 scenarios France plays as Free France and becomes a full power again if Paris is liberated.</li>
 <li>Italy surrenders when Rome falls (Germany takes over its territory); Britain when London falls; the USSR when Moscow and either Leningrad or Stalingrad have fallen; Germany when Berlin falls.</li>
 <li><b>Allied victory</b>: Germany surrenders. <b>Axis victory</b>: both Britain and the USSR surrender. If neither happens by the end of December 1945, the Axis wins if it holds at least half of the objective cities (gold rings on the map), otherwise the Allies win.</li>
+</ul>
+<h3>Phones and tablets</h3>
+<ul>
+<li><b>Tap</b> a hex to select it and its top unit; tap a highlighted hex to move there. <b>Double-tap</b> selects every movable unit in the stack (or use <b>Select all movable</b> in the panel).</li>
+<li><b>Drag</b> with one finger to pan, <b>pinch</b> to zoom, or use the + and − buttons.</li>
+<li><b>Long-press</b> a hex to see the information a mouse shows on hover: combat odds, move types and city names.</li>
+<li><b>Combat phase</b>: tap one of your units next to the enemy to make it the attacker (tap again to cycle through a stack), then tap the enemy hex and choose the target in the pop-up. Tapping an enemy hex with no attacker chosen offers the Battle royale. Every attack is confirmed in the pop-up, so a stray tap never attacks.</li>
+<li>On a phone the side panel sits below the map; <b>Hide panel</b> gives the map the whole screen. Turning the phone sideways gives a wider map.</li>
 </ul>
 <h3>Map</h3>
 <p>Each hex is about 68 km across (Belgium covers 7 hexes). The Dardanelles and Bosporus are open water, so ships can pass between the Mediterranean and the Black Sea. Borders are those of 1 September 1939; each scenario then sets who controls what. Coastlines derive from Natural Earth public-domain data.</p>

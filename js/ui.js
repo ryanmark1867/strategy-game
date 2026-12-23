@@ -5,6 +5,11 @@ const cv = $('#map'), ctx = cv.getContext('2d');
 let dpr = 1, cam = { x: 0, y: 0, k: 0.1 }, kMin = 0.05;
 let sel = { hex: -1, ids: new Set() }, reachInfo = null, attackerId = null, buildType = null, hoverHex = -1;
 let busy = false, lastHuman = null, dirty = true, flashes = [];
+// touchMode: the last input came from a finger, not a mouse. rc() names the attack gesture in messages.
+let touchMode = matchMedia('(pointer: coarse)').matches;
+addEventListener('touchstart', () => { touchMode = true; }, { capture: true, passive: true });
+addEventListener('mousedown', () => { touchMode = false; }, { capture: true, passive: true });
+const rc = (cap) => touchMode ? (cap ? 'Tap' : 'tap') : (cap ? 'Right-click' : 'right-click');
 const CORN = [0, 1, 2, 3, 4, 5].map(j => [Math.cos((60 * j - 30) * RAD), Math.sin((60 * j - 30) * RAD)]);
 const EDGE = [[0, 1], [3, 4], [4, 5], [5, 0], [2, 3], [1, 2]];
 const LABELS = [['GERMANY', 10.5, 51.2], ['FRANCE', 2.5, 46.8], ['ITALY', 12.6, 43.0], ['SPAIN', -3.8, 40.0], ['PORTUGAL', -8.0, 39.6],
@@ -259,13 +264,13 @@ function unitRow(u) {
   const info = document.createElement('div');
   info.innerHTML = `<div class="nm">${uName(u)}</div><div class="st">${st.join(' ')}${flags.length ? ' · ' + flags.join(', ') : ''}</div>`;
   row.append(c, info);
-  row.onclick = () => { if (!canAct() || G.phase !== 'move' || controller(u) !== curPower() || u.nw || u.mp <= 0) return; sel.ids.has(u.id) ? sel.ids.delete(u.id) : sel.ids.add(u.id); refresh(); };
+  row.onclick = e => { if (touchMode && G.phase === 'combat') return unitRight(u, e); if (!canAct() || G.phase !== 'move' || controller(u) !== curPower() || u.nw || u.mp <= 0) return; sel.ids.has(u.id) ? sel.ids.delete(u.id) : sel.ids.add(u.id); refresh(); };
   row.oncontextmenu = e => { e.preventDefault(); unitRight(u, e); };
   return row;
 }
 function renderHex() {
   const body = $('#hexbody'); const h = sel.hex;
-  if (h < 0) { body.innerHTML = '<span class="muted">Click a hex to inspect it.</span>'; return; }
+  if (h < 0) { body.innerHTML = `<span class="muted">${touchMode ? 'Tap' : 'Click'} a hex to inspect it.</span>`; return; }
   const terr = { '.': 'Sea', c: 'Clear', f: 'Forest', m: 'Mountain', s: 'Swamp', d: 'Desert' }[TER[h]];
   const nat = NAT[h] ? (NAT_NAME[NAT[h]] || FACTIONS[NAT[h]].name) : '';
   const ctl = G.ctrl[h] ? FACTIONS[G.ctrl[h]].name : '';
@@ -282,13 +287,13 @@ function renderHex() {
   for (const q of (G.queue || []).filter(q => q.h === h)) body.insertAdjacentHTML('beforeend', `<div class="muted">Being built: ${FACTIONS[q.o].name} ${UNIT_TYPES[q.t].name.toLowerCase()} — ready in ${q.left} month${q.left > 1 ? 's' : ''}.</div>`);
   if (!us.length) body.insertAdjacentHTML('beforeend', '<div class="muted">No units.</div>');
   for (const u of us) body.append(unitRow(u));
-  if (canAct() && G.phase === 'combat') body.insertAdjacentHTML('beforeend', '<div class="muted" style="margin-top:4px">Right-click your unit, then right-click an enemy unit (map or list). Right-click an enemy hex with no attacker chosen to see the Battle royale option.</div>');
+  if (canAct() && G.phase === 'combat') body.insertAdjacentHTML('beforeend', `<div class="muted" style="margin-top:4px">${rc(true)} your unit, then ${rc()} an enemy unit (map or list). ${rc(true)} an enemy hex with no attacker chosen to see the Battle royale option.</div>`);
 }
 function renderBuild() {
   const box = $('#buildbox'); const p = curPower();
   if (!canAct() || G.phase !== 'move') { box.classList.add('hidden'); buildType = null; return; }
   box.classList.remove('hidden'); const L = $('#buildlist'); L.innerHTML = '';
-  $('#buildwhere').textContent = buildType ? '— click a green city' : '';
+  $('#buildwhere').textContent = buildType ? `— ${touchMode ? 'tap' : 'click'} a green city` : '';
   for (const t of UNIT_ORDER) {
     const row = document.createElement('div'); row.className = 'brow' + (buildType === t ? ' on' : '');
     const s = unitStats(t, p, G.date.y);
@@ -345,7 +350,7 @@ function rightClick(h, e) {
     if (!elig.length) { attackerId = null; toast('None of your units here can attack (no adjacent enemy, or already attacked).'); refresh(); return; }
     const i = elig.findIndex(u => u.id === attackerId);
     const next = i >= 0 ? elig[(i + 1) % elig.length] : elig[0];
-    attackerId = next.id; toast(`Attacker: ${uName(next)} (${effAtt(next)}). Right-click an enemy unit in a red hex.`); refresh(); return;
+    attackerId = next.id; toast(`Attacker: ${uName(next)} (${effAtt(next)}). ${rc(true)} an enemy unit in a red hex.`); refresh(); return;
   }
   chooseTarget(h, e);
 }
@@ -353,8 +358,8 @@ function chooseTarget(h, e) {
   const att = G.units.find(u => u.id === attackerId);
   const roy = predictRoyale(h, curPower());
   const targets = att ? stackOrder(unitsAt(h)).filter(d => canAttack(att, d)) : [];
-  if (!targets.length && !roy) { toast(att ? 'That unit cannot be attacked by the selected attacker.' : 'Right-click one of your own units first to choose the attacker.'); return; }
-  if (targets.length === 1 && !roy) return doAttack(att, targets[0]);
+  if (!targets.length && !roy) { toast(att ? 'That unit cannot be attacked by the selected attacker.' : `${rc(true)} one of your own units first to choose the attacker.`); return; }
+  if (targets.length === 1 && !roy && !touchMode) return doAttack(att, targets[0]); // on touch, always confirm in the popup
   showPopup(e.clientX, e.clientY, att, targets, roy, h);
 }
 function doRoyale(h) {
@@ -367,9 +372,9 @@ function doRoyale(h) {
 function unitRight(u, e) {
   if (!canAct()) return;
   if (G.phase !== 'combat') { toast('Attacks are made in the Combat phase.'); return; }
-  if (controller(u) === curPower()) { if (targetsOf(u).length) { attackerId = u.id; toast(`Attacker: ${uName(u)}. Now right-click an enemy unit.`); } else toast('That unit has nothing it can attack.'); refresh(); return; }
+  if (controller(u) === curPower()) { if (targetsOf(u).length) { attackerId = u.id; toast(`Attacker: ${uName(u)}. Now ${rc()} an enemy unit.`); } else toast('That unit has nothing it can attack.'); refresh(); return; }
   const att = G.units.find(x => x.id === attackerId);
-  if (att && canAttack(att, u)) doAttack(att, u); else toast('Choose one of your adjacent units as attacker first.');
+  if (att && canAttack(att, u)) { if (touchMode && e) showPopup(e.clientX, e.clientY, att, [u], null, u.h); else doAttack(att, u); } else toast('Choose one of your adjacent units as attacker first.');
 }
 function doAttack(a, d) {
   hidePopup();
@@ -394,14 +399,14 @@ function showPopup(x, y, att, targets, roy, h) {
     it.innerHTML = `<span>${roy.atts.length} units, attack <b>${roy.A}</b> vs ${roy.defs.length} defender${roy.defs.length > 1 ? 's' : ''}, defence <b>${roy.D}</b>: <b>${roy.text}</b></span>`;
     it.onclick = () => doRoyale(h); pp.append(it);
   }
-  pp.style.left = Math.min(x, innerWidth - 300) + 'px'; pp.style.top = Math.min(y, innerHeight - 200) + 'px'; pp.classList.remove('hidden');
+  pp.classList.remove('hidden'); pp.style.left = Math.max(4, Math.min(x, innerWidth - pp.offsetWidth - 4)) + 'px'; pp.style.top = Math.max(4, Math.min(y, innerHeight - pp.offsetHeight - 4)) + 'px';
 }
 function hidePopup() { $('#popup').classList.add('hidden'); }
 function updateTip(h, mx, my) {
   const tip = $('#tip'); let text = '';
   const att = G && G.units.find(u => u.id === attackerId);
   if (att && h >= 0 && G.phase === 'combat') { const ts = unitsAt(h).filter(d => canAttack(att, d)); if (ts.length) text = ts.map(d => `${uName(d)}: ${predict(att, d).A} vs ${predict(att, d).D} → ${predict(att, d).text}`).join('<br>'); }
-  if (!text && h >= 0 && G && G.phase === 'combat' && canAct() && unitsAt(h).some(d => isEnemy(d.o, curPower()))) { const r = predictRoyale(h, curPower()); if (r) text = `Battle royale possible: ${r.A} vs ${r.D} (right-click)`; }
+  if (!text && h >= 0 && G && G.phase === 'combat' && canAct() && unitsAt(h).some(d => isEnemy(d.o, curPower()))) { const r = predictRoyale(h, curPower()); if (r) text = `Battle royale possible: ${r.A} vs ${r.D} (${rc()})`; }
   if (!text && h >= 0 && reachInfo && reachInfo.has(h)) text = { land: 'Move here', sea: 'Sea transport here (ends movement)', inv: 'Amphibious invasion here', air: 'Fly to this airfield', strike: 'Fly here to attack next to the enemy (returns to base after combat)', rail: 'Move by rail (ends movement)' }[reachInfo.get(h)] || 'Move here';
   if (!text && h >= 0 && G && (G.queue || []).some(q => q.h === h)) text = (G.queue || []).filter(q => q.h === h).map(q => `${FACTIONS[q.o].name} ${UNIT_TYPES[q.t].name.toLowerCase()} ready in ${q.left} month${q.left > 1 ? 's' : ''}`).join('<br>');
   if (!text && h >= 0 && CITY[h]) text = `${CITY[h].name}${G ? ' — ' + FACTIONS[G.ctrl[h]].name : ''}`;
@@ -439,6 +444,69 @@ $('#zoomIn').onclick = () => zoomBy(1.3);
 $('#zoomOut').onclick = () => zoomBy(1 / 1.3);
 $('#zoomFit').onclick = () => { centerOn(16, 47, kMin * 1.05); };
 cv.addEventListener('mouseleave', () => { hoverHex = -1; $('#tip').style.display = 'none'; dirty = true; });
+
+// ---------- touch (phones and tablets) ----------
+// (touchMode and rc() are defined near the top so messages can use them)
+// One finger: tap = select / move (in the Combat phase: choose attacker, then target), drag = pan,
+// double tap = select the whole stack, long press = show the info a mouse would show on hover.
+// Two fingers: pinch to zoom and drag to pan. Mouse input above is unchanged.
+const touchXY = (t) => { const r = cv.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top]; };
+let tg = null, lastTap = { t: 0, h: -1 }, tipTimer = 0;
+function showTouchTip(h, x, y) {
+  hoverHex = h; dirty = true; updateTip(h, x, y);
+  clearTimeout(tipTimer); tipTimer = setTimeout(() => { $('#tip').style.display = 'none'; hoverHex = -1; dirty = true; }, 3000);
+}
+function touchTap(h, x, y) {
+  const r = cv.getBoundingClientRect(), ev = { clientX: r.left + x, clientY: r.top + y };
+  if (G && G.phase === 'combat' && canAct() && h >= 0) {
+    const p = curPower();
+    const mine = unitsAt(h).filter(u => controller(u) === p && targetsOf(u).length);
+    const enemy = unitsAt(h).some(d => isEnemy(d.o, p));
+    if (mine.length) return rightClick(h, ev);                                  // choose (or cycle) the attacker
+    if (enemy && (attackerId || predictRoyale(h, p))) { hidePopup(); return chooseTarget(h, ev); } // pick a target
+  }
+  const now = performance.now();
+  const dbl = now - lastTap.t < 350 && lastTap.h === h; lastTap = { t: now, h };
+  leftClick(h, dbl);
+  if (h >= 0 && G) showTouchTip(h, x, y);
+}
+cv.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const ts = [...e.touches];
+  if (ts.length === 1) {
+    const [x, y] = touchXY(ts[0]);
+    tg = { mode: 'one', x0: x, y0: y, cx: cam.x, cy: cam.y, moved: false };
+    tg.hold = setTimeout(() => { if (tg && !tg.moved) { tg.held = true; showTouchTip(hexAtXY(...toWorld(x, y)), x, y); if (navigator.vibrate) navigator.vibrate(15); } }, 500);
+  } else if (ts.length === 2) {
+    if (tg) clearTimeout(tg.hold);
+    const [a, b] = [touchXY(ts[0]), touchXY(ts[1])], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    tg = { mode: 'two', d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k0: cam.k, w: toWorld(mx, my), moved: true };
+  }
+}, { passive: false });
+cv.addEventListener('touchmove', e => {
+  e.preventDefault(); if (!tg) return;
+  const ts = [...e.touches];
+  if (tg.mode === 'one' && ts.length === 1) {
+    const [x, y] = touchXY(ts[0]), dx = x - tg.x0, dy = y - tg.y0;
+    if (!tg.moved && Math.hypot(dx, dy) > 10) { tg.moved = true; clearTimeout(tg.hold); }
+    if (tg.moved) { cam.x = tg.cx - dx / cam.k; cam.y = tg.cy - dy / cam.k; dirty = true; }
+  } else if (tg.mode === 'two' && ts.length === 2) {
+    const [a, b] = [touchXY(ts[0]), touchXY(ts[1])], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    cam.k = Math.min(K_MAX, Math.max(kMin, tg.k0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / tg.d0));
+    cam.x = tg.w[0] - mx / cam.k; cam.y = tg.w[1] - my / cam.k; dirty = true;   // keep the pinched point under the fingers
+  }
+}, { passive: false });
+cv.addEventListener('touchend', e => {
+  e.preventDefault(); if (!tg) return;
+  clearTimeout(tg.hold);
+  if (e.touches.length) { if (tg.mode === 'two') tg = null; return; }      // lifting one finger of a pinch ends it
+  const g = tg; tg = null;
+  if (g.mode === 'one' && !g.moved && !g.held) touchTap(hexAtXY(...toWorld(g.x0, g.y0)), g.x0, g.y0);
+}, { passive: false });
+cv.addEventListener('touchcancel', () => { if (tg) clearTimeout(tg.hold); tg = null; });
+// the canvas changes size when the phone rotates or the bottom panel opens or closes
+if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(cv);
+$('#sideToggle').onclick = () => { document.body.classList.toggle('sideClosed'); $('#sideToggle').textContent = document.body.classList.contains('sideClosed') ? '▴ Show panel' : '▾ Hide panel'; };
 window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); return; } if (!e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { if (e.key === '+' || e.key === '=') { zoomBy(1.3); return; } if (e.key === '-' || e.key === '_') { zoomBy(1 / 1.3); return; } if (e.key === '0') { centerOn(16, 47, kMin * 1.05); return; } }
   if (e.key === 'Escape') { buildType = null; attackerId = null; sel.ids.clear(); hidePopup(); refresh(); } });
 window.addEventListener('resize', () => { resize(); });

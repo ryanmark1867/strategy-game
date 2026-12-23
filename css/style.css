@@ -81,3 +81,52 @@ table.ut td, table.ut th { border: 1px solid #ccd; padding: 2px 8px; text-align:
 #zoombar { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
 #zoombar button { width: 34px; height: 34px; font-size: 20px; line-height: 1; padding: 0; border-radius: 6px; border: 1px solid #889; background: #fffe; cursor: pointer; }
 #zoombar button:hover { background: #fff; }
+
+/* ---------- touch devices and small screens ---------- */
+#app { height: 100vh; height: 100dvh; }
+#mapwrap { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#map { touch-action: none; }
+html, body { overscroll-behavior: none; }
+.touchonly { display: none; }
+#sideToggle { display: none; }
+#popup { max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); overflow-y: auto; }
+#tip { white-space: normal; max-width: min(320px, 80vw); }
+@media (pointer: coarse) {
+  .touchonly { display: inline; } .mouseonly { display: none; }
+  button { min-height: 38px; }
+  #zoombar button { width: 44px; height: 44px; font-size: 24px; }
+  #popup .pi { padding: 10px 8px; }
+  .urow { padding: 6px 4px; }
+}
+/* phones in portrait: the side panel becomes a bottom panel that can be hidden */
+@media (max-width: 760px) and (orientation: portrait) {
+  body { font-size: 13px; }
+  #top { gap: 6px; padding: 4px 6px; padding-top: max(4px, env(safe-area-inset-top)); }
+  #top .brand, #top .spacer { display: none; }
+  #date { font-size: 14px; }
+  #top button { padding: 4px 8px; font-size: 13px; }
+  main { flex-direction: column; }
+  #side { width: auto; height: 42%; border-left: none; border-top: 2px solid #1f2731; padding-bottom: env(safe-area-inset-bottom); }
+  #sideToggle { display: block; position: sticky; top: 0; z-index: 2; width: 100%; border-radius: 0; border: none; border-bottom: 1px solid #0002; background: #dfe5eb; font-weight: 600; min-height: 34px; }
+  body.sideClosed #side { height: auto; flex: none; overflow: hidden; }
+  body.sideClosed #side section { display: none; }
+  #logbox { min-height: 0; }
+  #log { max-height: none; }
+  #legend { right: 8px; font-size: 11px; }
+  .row { flex-direction: column; gap: 4px; }
+  .col { min-width: 0; }
+  .dialog h1 { font-size: 24px; }
+  .scen span { display: none; } .scen.on span { display: block; }
+  .dialog .actions { position: sticky; bottom: -14px; background: #f7f8fa; padding: 8px 0; margin-bottom: -14px; border-top: 1px solid #0001; }
+  .dialog { padding: 14px; width: 96vw; max-height: 92vh; }
+  .hotrow span { width: auto; flex: 1; }
+  .drow .stt { width: 90px; }
+}
+/* phones in landscape: keep the side panel on the right but narrower */
+@media (max-height: 500px) and (min-width: 561px) {
+  #top { gap: 6px; padding: 3px 6px; }
+  #top .brand { display: none; }
+  #top button { padding: 3px 8px; font-size: 13px; min-height: 32px; }
+  #side { width: 270px; }
+  #legend { display: none; }
+}
