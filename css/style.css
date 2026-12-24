@@ -47,9 +47,11 @@ main { flex: 1; display: flex; min-height: 0; }
 .prow .sw { width: 12px; height: 12px; border-radius: 2px; }
 .prow.cur { font-weight: 700; }
 .prow.dead { text-decoration: line-through; color: #999; }
-.overlay { position: fixed; inset: 0; background: #0b111899; display: flex; align-items: center; justify-content: center; z-index: 20; }
-.dialog { background: #f7f8fa; border-radius: 10px; padding: 18px 22px; max-width: 520px; width: 92vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 40px #0008; }
-.dialog.wide { max-width: 900px; }
+.overlay { position: fixed; inset: 0; background: #0b111899; display: flex; align-items: center; justify-content: center; z-index: 20; box-sizing: border-box;
+  /* a small margin, or more where a notch, status bar or gesture bar takes space (phones and the Android app) */
+  padding: max(3vh, env(safe-area-inset-top, 0px)) max(2vw, env(safe-area-inset-right, 0px)) max(3vh, env(safe-area-inset-bottom, 0px)) max(2vw, env(safe-area-inset-left, 0px)); }
+.dialog { background: #f7f8fa; border-radius: 10px; padding: 18px 22px; max-width: min(520px, 100%); width: 92vw; max-height: 100%; overflow-y: auto; box-shadow: 0 10px 40px #0008; }
+.dialog.wide { max-width: min(900px, 100%); }
 .dialog h1 { margin: 0 0 4px; color: #8a5d12; }
 .row { display: flex; gap: 22px; flex-wrap: wrap; }
 .col { flex: 1; min-width: 300px; }
@@ -132,7 +134,7 @@ html, body { overscroll-behavior: none; }
   .dialog h1 { font-size: 24px; }
   .scen span { display: none; } .scen.on span { display: block; }
   .dialog .actions:not(.startBar) { position: sticky; bottom: -14px; background: #f7f8fa; padding: 8px 0; margin-bottom: -14px; border-top: 1px solid #0001; }
-  .dialog { padding: 14px; width: 96vw; max-height: 92vh; }
+  .dialog { padding: 14px; width: 96vw; }
   .startBody { padding: 14px 14px 8px; }
   .startBar { padding: 8px 14px; gap: 6px; }
   .startHint { flex-basis: 100%; font-size: 12px; }
@@ -146,7 +148,7 @@ html, body { overscroll-behavior: none; }
   #top button { padding: 3px 8px; font-size: 13px; min-height: 32px; }
   #side { width: 270px; }
   #legend { display: none; }
-  .dialog { max-height: 94vh; }
+  .overlay { padding-top: max(2vh, env(safe-area-inset-top, 0px)); padding-bottom: max(2vh, env(safe-area-inset-bottom, 0px)); }
   .startBody { padding: 10px 18px 6px; }
   .startBody h1 { font-size: 22px; } .startBody > p { margin: 2px 0 6px; }
   .startBody h3 { margin: 6px 0; }
