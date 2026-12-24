@@ -71,6 +71,10 @@ npm run apk
 
 This copies the game into `app/www/`, syncs it into the Android project and builds `app/android/app/build/outputs/apk/debug/app-debug.apk`, which you can install on a phone directly. After changing the game, run `npm run apk` again. `npm run icons` regenerates the Android icons and splash screen from `app/assets/`. A Play Store release needs a signed bundle (`npm run bundle`) and a Play developer account.
 
+## Privacy
+
+The Android app collects no data. The web version counts anonymous usage with GoatCounter, without cookies. See the [privacy policy](https://ryanmark1867.github.io/strategy-game/privacy.html).
+
 ## Licence
 
 The game is released under the [MIT License](LICENSE): you may use, copy, modify and distribute it, including commercially, as long as the copyright notice and licence text are kept.
