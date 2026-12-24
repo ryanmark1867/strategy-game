@@ -590,4 +590,21 @@ $('#btnLoad').onclick = () => {
   centerHex(capitalHex(G.humans[0] || 'GER') >= 0 ? capitalHex(G.humans[0] || 'GER') : capitalHex('UK'), 0.4);
   const p = curPower(); if (isHuman(p)) { busy = false; refresh(); } else AI_HOOK(p);
 };
+// make the way in obvious: Start game pulses until the first game, Enter starts, and a click
+// outside the dialog shakes the button and highlights the hint
+if (!localStorage.getItem('ww2hex-started')) document.body.classList.add('firstVisit');
+const markStarted = () => { localStorage.setItem('ww2hex-started', '1'); document.body.classList.remove('firstVisit'); };
+$('#btnStart').addEventListener('click', markStarted); $('#btnLoad').addEventListener('click', markStarted);
+function nudgeStart() {
+  const b = $('#btnStart'), h = $('.startHint');
+  b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+  h.classList.add('flash'); clearTimeout(nudgeStart.t); nudgeStart.t = setTimeout(() => h.classList.remove('flash'), 1500);
+}
+$('#btnStart').addEventListener('animationend', e => { if (e.animationName === 'startNudge') e.target.classList.remove('nudge'); });
+$('#startOv').addEventListener('click', e => { if (e.target === e.currentTarget) nudgeStart(); });
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || $('#startOv').classList.contains('hidden') || !$('#helpOv').classList.contains('hidden')) return;
+  if (/BUTTON|SELECT|INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== 'radio') return;
+  e.preventDefault(); $('#btnStart').click();
+});
 resize(); centerOn(16, 47, kMin * 1.05); showStart();
