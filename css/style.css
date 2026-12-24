@@ -146,4 +146,13 @@ html, body { overscroll-behavior: none; }
   #top button { padding: 3px 8px; font-size: 13px; min-height: 32px; }
   #side { width: 270px; }
   #legend { display: none; }
+  .dialog { max-height: 94vh; }
+  .startBody { padding: 10px 18px 6px; }
+  .startBody h1 { font-size: 22px; } .startBody > p { margin: 2px 0 6px; }
+  .startBody h3 { margin: 6px 0; }
+  .scen { padding: 4px 8px; margin-bottom: 4px; }
+  .scen span { display: none; } .scen.on span { display: block; }
+  .startBar { padding: 6px 18px; }
+  .startHint { font-size: 12px; }
+  button.big { padding: 6px 18px; }
 }

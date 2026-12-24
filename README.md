@@ -9,7 +9,7 @@ It is a static web app (HTML, CSS and plain JavaScript on a canvas) with no buil
 ## Play
 
 - **In a browser (desktop, Android or iPhone):** https://ryanmark1867.github.io/strategy-game/
-- **Android app:** [download the APK](https://github.com/ryanmark1867/strategy-game/releases/latest/download/europe-aflame-1.0-debug.apk) on your phone and open it ([all releases](https://github.com/ryanmark1867/strategy-game/releases)). It is a test build for Android 8 or later: allow installs from your browser if asked, and choose "Install anyway" if Play Protect warns about an unknown app.
+- **Android app:** [download the APK](https://github.com/ryanmark1867/strategy-game/releases/latest/download/europe-aflame.apk) on your phone and open it ([all releases](https://github.com/ryanmark1867/strategy-game/releases)). It is a test build for Android 8 or later: allow installs from your browser if asked, and choose "Install anyway" if Play Protect warns about an unknown app.
 
 To run it from your own copy instead, clone the repository (or download it as a zip from GitHub), then open `index.html` in Edge, Chrome or Firefox by double-clicking it. From PowerShell, in the repository folder:
 
