@@ -3,8 +3,8 @@
 // token and creates the issue; the player needs no GitHub account and nothing identifying is sent.
 'use strict';
 (function () {
-  // The relay's web app URL (a Google Apps Script deployment). Empty: Submit offers GitHub's own issue form instead.
-  const ENDPOINT = '';
+  // The relay's web app URL (a Google Apps Script deployment). If it fails, Submit offers GitHub's own issue form instead.
+  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzF1LgwZba8b2eUd2KDej0DEjkaayFPlyE7s0ptf9BYVrBGz7uRLuy2F73TjpdvlTalxQ/exec';
   const REPO_URL = 'https://github.com/ryanmark1867/strategy-game';
   const GAME_VERSION = '1.2';
   const MAX_TEXT = 4000;
