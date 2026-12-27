@@ -151,7 +151,7 @@ const FORT_ZONES = [
 // Unit placement entries: [faction, type, count, lon, lat]
 const SCENARIOS = {
   '1939-09': {
-    title: '1 September 1939 — Invasion of Poland', y: 1939, m: 9,
+    title: 'September 1939 — Invasion of Poland', y: 1939, m: 9,
     blurb: 'Germany invades Poland. Britain and France declare war. Italy, the USSR and the USA are neutral; the USSR and Germany have a non-aggression pact.',
     wars: [['GER', 'UK'], ['GER', 'FRA'], ['GER', 'POL']],
     minorAllies: { POL: 'UK', SLK: 'GER' },
@@ -187,7 +187,7 @@ const SCENARIOS = {
     ],
   },
   '1940-04': {
-    title: '1 April 1940 — The Phoney War ends', y: 1940, m: 4,
+    title: 'April 1940 — The Phoney War ends', y: 1940, m: 4,
     blurb: 'Poland is partitioned between Germany and the USSR, and Finland has lost the Karelian Isthmus. Germany prepares to strike Scandinavia and the West. Italy enters the war in June.',
     wars: [['GER', 'UK'], ['GER', 'FRA']],
     minorAllies: { SLK: 'GER' },
@@ -221,7 +221,7 @@ const SCENARIOS = {
     ],
   },
   '1941-06': {
-    title: '1 June 1941 — Barbarossa', y: 1941, m: 6,
+    title: 'June 1941 — Barbarossa', y: 1941, m: 6,
     blurb: 'France has fallen (Vichy France is neutral), the Low Countries, Denmark, Norway, Yugoslavia and Greece are occupied. Germany and its allies invade the USSR this month. Rommel besieges Tobruk. The USA is neutral until December 1941.',
     wars: [['GER', 'UK'], ['ITA', 'UK'], ['GER', 'USSR'], ['ITA', 'USSR'], ['GER', 'FRA'], ['ITA', 'FRA']],
     minorAllies: { SLK: 'GER', HUN: 'GER', ROM: 'GER', FIN: 'GER', BUL: 'GER' },
@@ -256,7 +256,7 @@ const SCENARIOS = {
     ],
   },
   '1944-06': {
-    title: '1 June 1944 — Overlord and Bagration', y: 1944, m: 6,
+    title: 'June 1944 — Overlord and Bagration', y: 1944, m: 6,
     blurb: 'Italy has changed sides; only a German-backed rump Italian state fights on in the north. Allied armies stand in southern Italy and are massed in Britain for the invasion of France. The Red Army is poised to strike in Belorussia.',
     wars: [['GER', 'UK'], ['GER', 'USSR'], ['GER', 'USA'], ['GER', 'FRA'], ['ITA', 'UK'], ['ITA', 'USSR'], ['ITA', 'USA'], ['ITA', 'FRA']],
     minorAllies: { SLK: 'GER', HUN: 'GER', ROM: 'GER', FIN: 'GER', BUL: 'GER' },
