@@ -84,6 +84,27 @@
 <div id="diploOv" class="overlay hidden"><div class="dialog"><h2>Diplomacy</h2><div id="diploBody"></div><div class="actions"><button id="btnDiploClose" class="primary">Close</button></div></div></div>
 <div id="popup" class="hidden"></div>
 
+<button id="btnFeedback" type="button" title="Send feedback about the game" aria-label="Send feedback about the game">Feedback</button>
+<div id="fbOv" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="fbTitle"><div class="dialog fbDialog">
+  <h2 id="fbTitle">Send feedback</h2>
+  <form id="fbForm" novalidate>
+    <p class="muted fbIntro">Feedback is posted anonymously as a public issue in the game's GitHub repository. Please don't include personal details.</p>
+    <h3>What kind of feedback?</h3>
+    <div id="fbTypes" class="fbTypes" role="group" aria-label="Type of feedback"></div>
+    <div id="fbDetails" class="hidden">
+      <h3>What is it about? <span class="muted">(choose any)</span></h3>
+      <div id="fbCats" class="fbCats"></div>
+      <h3><label for="fbText">Details</label></h3>
+      <textarea id="fbText" rows="5" placeholder="Tell us more: what happened, what you expected, or what you'd like to see."></textarea>
+      <label class="fbCtx"><input type="checkbox" id="fbContext" checked> Include game details (version, device type, screen size, scenario and game date)</label>
+      <input type="text" id="fbWebsite" class="fbHp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    </div>
+  </form>
+  <div id="fbStatus" class="fbStatus" role="status" aria-live="polite"></div>
+  <div id="fbFallback" class="fbFallback hidden">You can post it yourself with a GitHub account: <a id="fbFallbackLink" target="_blank" rel="noopener">open it pre-filled on GitHub</a>.</div>
+  <div class="actions"><button id="fbCancel" type="button">Cancel</button><button id="fbSubmit" type="button" class="primary" disabled>Submit</button></div>
+</div></div>
+
 <div id="helpOv" class="overlay hidden"><div class="dialog wide help">
 <h2>Rules</h2>
 <p class="muted">Mechanics are in the spirit of the classic monthly grand-strategy board wargames. Where the brief fixed a rule (counters, stacking, combat formula, one month per turn) that rule is used exactly.</p>
@@ -163,6 +184,7 @@
 <p>Each hex is about 68 km across (Belgium covers 7 hexes). The Dardanelles and Bosporus are open water, so ships can pass between the Mediterranean and the Black Sea. Borders are those of 1 September 1939; each scenario then sets who controls what. Coastlines derive from Natural Earth public-domain data.</p>
 <h3>Privacy</h3>
 <p>The online version counts anonymous usage with GoatCounter: page visits, games started and finished, turns played and minutes of active play. It uses no cookies and records nothing that identifies you. Copies of the game opened from your own computer never report anything.</p>
+<p>The <b>Feedback</b> button on the left edge of the screen sends your comments to the developer. They are posted as a public issue in the game's GitHub repository, with no name, account or address attached. Unless you untick the box, the issue also notes the game version, device type, screen size and the scenario and date of your game.</p>
 <div class="actions"><button id="btnHelpClose" class="primary">Close</button></div>
 </div></div>
 
@@ -173,5 +195,6 @@
 <script src="js/ui.js"></script>
 <script src="js/analytics.js"></script>
 <script src="js/native.js"></script>
+<script src="js/feedback.js"></script>
 </body>
 </html>

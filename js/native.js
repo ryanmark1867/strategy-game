@@ -10,6 +10,7 @@
   // The Back button closes whatever is open first, then clears a selection, and only then leaves the game.
   App.addListener('backButton', () => {
     if (shown('#popup')) return hidePopup();
+    if (shown('#fbOv')) return $('#fbCancel').click();
     for (const id of ['#helpOv', '#diploOv']) if (shown(id)) return $(id).classList.add('hidden');
     if (G && !shown('#startOv') && (sel.ids.size || buildType || attackerId)) {
       buildType = null; attackerId = null; sel.ids.clear(); refresh(); return;

@@ -158,3 +158,30 @@ html, body { overscroll-behavior: none; }
   .startHint { font-size: 12px; }
   button.big { padding: 6px 18px; }
 }
+
+/* ---------- feedback ---------- */
+/* a small tab on the left edge, always available (also over the start screen and dialogs) but out of the way */
+#btnFeedback { position: fixed; left: env(safe-area-inset-left, 0px); top: 50%; z-index: 25; transform: translateY(-50%);
+  writing-mode: vertical-rl; rotate: 180deg; padding: 10px 4px; min-height: 0; font-size: 11px; letter-spacing: .06em;
+  border-radius: 0 6px 6px 0; border: 1px solid #0004; border-left: none; background: #1f2731b0; color: #e9edf2; opacity: .7; }
+#btnFeedback:hover, #btnFeedback:focus-visible { opacity: 1; background: #1f2731; }
+body.fbOpen #btnFeedback { display: none; }
+#fbOv { z-index: 26; }
+.fbDialog h3 { margin: 12px 0 6px; font-size: 14px; color: #4a5562; }
+.fbDialog h3 label { display: inline; margin: 0; cursor: default; }
+.fbIntro { margin: 0 0 4px; font-size: 13px; }
+.fbTypes { display: flex; gap: 8px; flex-wrap: wrap; }
+.fbType { flex: 1 1 120px; padding: 8px 10px; }
+.fbType.on { border-color: #c8891f; background: #fff7e6; outline: 2px solid #c8891f; font-weight: 600; }
+.fbCats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+.fbCats label { margin: 2px 0; }
+.fbCats input, .fbCtx input { width: 16px; height: 16px; vertical-align: -3px; }
+#fbText { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid #8893a0; border-radius: 5px; resize: vertical; min-height: 90px; }
+.fbCtx { font-size: 12.5px; color: #4a5562; margin-top: 6px !important; }
+.fbHp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.fbStatus { margin-top: 8px; font-size: 13px; }
+.fbStatus:empty { display: none; }
+.fbStatus.ok { color: #2f6b2f; font-weight: 600; font-size: 15px; }
+.fbStatus.err { color: #8a1f1f; }
+.fbFallback { font-size: 13px; margin-top: 4px; }
+@media (max-width: 420px) { .fbCats { grid-template-columns: 1fr; } }

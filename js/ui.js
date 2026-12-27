@@ -507,7 +507,7 @@ cv.addEventListener('touchcancel', () => { if (tg) clearTimeout(tg.hold); tg = n
 // the canvas changes size when the phone rotates or the bottom panel opens or closes
 if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(cv);
 $('#sideToggle').onclick = () => { document.body.classList.toggle('sideClosed'); $('#sideToggle').textContent = document.body.classList.contains('sideClosed') ? '▴ Show panel' : '▾ Hide panel'; };
-window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); return; } if (!e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { if (e.key === '+' || e.key === '=') { zoomBy(1.3); return; } if (e.key === '-' || e.key === '_') { zoomBy(1 / 1.3); return; } if (e.key === '0') { centerOn(16, 47, kMin * 1.05); return; } }
+window.addEventListener('keydown', e => { if (!$('#fbOv').classList.contains('hidden')) return; if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); return; } if (!e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { if (e.key === '+' || e.key === '=') { zoomBy(1.3); return; } if (e.key === '-' || e.key === '_') { zoomBy(1 / 1.3); return; } if (e.key === '0') { centerOn(16, 47, kMin * 1.05); return; } }
   if (e.key === 'Escape') { buildType = null; attackerId = null; sel.ids.clear(); hidePopup(); refresh(); } });
 window.addEventListener('resize', () => { resize(); });
 document.addEventListener('click', e => { if (!$('#popup').contains(e.target)) hidePopup(); }, true);
@@ -603,7 +603,7 @@ function nudgeStart() {
 $('#btnStart').addEventListener('animationend', e => { if (e.animationName === 'startNudge') e.target.classList.remove('nudge'); });
 $('#startOv').addEventListener('click', e => { if (e.target === e.currentTarget) nudgeStart(); });
 window.addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || $('#startOv').classList.contains('hidden') || !$('#helpOv').classList.contains('hidden')) return;
+  if (e.key !== 'Enter' || $('#startOv').classList.contains('hidden') || !$('#helpOv').classList.contains('hidden') || !$('#fbOv').classList.contains('hidden')) return;
   if (/BUTTON|SELECT|INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== 'radio') return;
   e.preventDefault(); $('#btnStart').click();
 });

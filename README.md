@@ -52,6 +52,7 @@ The game also works in phone and tablet browsers (Chrome on Android, Safari on i
 - `js/ai.js`: computer player
 - `js/ui.js`: rendering and input
 - `js/analytics.js`: anonymous usage counting on the public site (GoatCounter)
+- `js/feedback.js`: the Feedback button and form; Submit files an anonymous GitHub issue through the relay in `tools/feedback-relay/` (setup steps in its README)
 - `js/native.js`: Android app only (Back button handling)
 - `manifest.webmanifest`, `icons/`: web app manifest and icons
 - `tools/make-icons.py`: draws the icons (`python tools/make-icons.py`, needs Pillow)
@@ -73,7 +74,7 @@ This copies the game into `app/www/`, syncs it into the Android project and buil
 
 ## Privacy
 
-The Android app collects no data. The web version counts anonymous usage with GoatCounter, without cookies. See the [privacy policy](https://ryanmark1867.github.io/strategy-game/privacy.html).
+The Android app collects no usage data. The web version counts anonymous usage with GoatCounter, without cookies. Feedback that players choose to send with the Feedback button is posted anonymously as a public issue in this repository. See the [privacy policy](https://ryanmark1867.github.io/strategy-game/privacy.html).
 
 ## Licence
 
