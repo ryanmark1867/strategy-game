@@ -46,7 +46,7 @@
     for (const b of typeBox.children) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }
     $('#fbDetails').classList.add('hidden');
     $('#fbFallback').classList.add('hidden');
-    submit.disabled = true; submit.textContent = 'Submit';
+    submit.disabled = true; submit.textContent = 'Submit'; submit.classList.remove('hidden');
     $('#fbCancel').textContent = 'Cancel';
     form.classList.remove('hidden'); setStatus('');
     ov.classList.remove('hidden'); document.body.classList.add('fbOpen');
@@ -97,9 +97,9 @@
       if (!r.ok || !res.ok) throw new Error(res.error || 'HTTP ' + r.status);
       lastSent = Date.now(); sending = false;
       form.classList.add('hidden');
+      $('#fbFallback').classList.add('hidden');
       setStatus('Thank you! Your feedback was sent.', 'ok');
-      if (res.url) { status.append(' '); const a = document.createElement('a'); a.href = res.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'View it on GitHub'; status.append(a); }
-      submit.disabled = true; submit.textContent = 'Sent';
+      submit.classList.add('hidden');
       $('#fbCancel').textContent = 'Close';
     } catch (e) {
       sending = false; submit.disabled = false; submit.textContent = 'Submit';

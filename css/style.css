@@ -160,12 +160,6 @@ html, body { overscroll-behavior: none; }
 }
 
 /* ---------- feedback ---------- */
-/* a small tab on the left edge, always available (also over the start screen and dialogs) but out of the way */
-#btnFeedback { position: fixed; left: env(safe-area-inset-left, 0px); top: 50%; z-index: 25; transform: translateY(-50%);
-  writing-mode: vertical-rl; rotate: 180deg; padding: 10px 4px; min-height: 0; font-size: 11px; letter-spacing: .06em;
-  border-radius: 0 6px 6px 0; border: 1px solid #0004; border-left: none; background: #1f2731b0; color: #e9edf2; opacity: .7; }
-#btnFeedback:hover, #btnFeedback:focus-visible { opacity: 1; background: #1f2731; }
-body.fbOpen #btnFeedback { display: none; }
 #fbOv { z-index: 26; }
 .fbDialog h3 { margin: 12px 0 6px; font-size: 14px; color: #4a5562; }
 .fbDialog h3 label { display: inline; margin: 0; cursor: default; }
