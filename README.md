@@ -4,7 +4,7 @@ A browser-based grand-strategy wargame of the Second World War in Europe, North 
 It is a static web app (HTML, CSS and plain JavaScript on a canvas) with no build step and no backend.
 
 <p align="center"><img src="docs/attack.gif" alt="An attack in the game, September 1939: a German armoured unit is selected, the enemy hexes it can reach turn red, a battle royale is launched on Poznań, and the city falls" width="600"></p>
-<p align="center"><em>A battle royale: every German unit in reach attacks Poznań, and the city falls.</em></p>
+<p align="center"><em>A battle royale: all adjacent attacking units combine.</em></p>
 
 ## Trailer
 
