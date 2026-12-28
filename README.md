@@ -6,10 +6,14 @@ It is a static web app (HTML, CSS and plain JavaScript on a canvas) with no buil
 <p align="center"><img src="docs/western-front-screenshot.jpg" alt="The hex map of Western Europe in the game: Britain, France, the Low Countries, western Germany, Switzerland and northern Italy, with unit counters, cities and the 1939 rail network" width="600"></p>
 <p align="center"><em>The Western Front: France, the Low Countries, western Germany and the Alps, with the 1939 rail network.</em></p>
 
+## Trailer
+
+<p align="center"><a href="https://youtu.be/skZ_0QlGedA"><img src="docs/trailer-thumbnail.jpg" alt="Play the Europe Aflame trailer on YouTube: the map of France in August 1944 as the Allies break out of Normandy" width="600"></a></p>
+<p align="center"><em>Watch the one-minute narrated trailer on YouTube.</em></p>
+
 ## Play
 
 - **In a browser (desktop, Android or iPhone):** https://ryanmark1867.github.io/strategy-game/
-- **Watch the trailer:** [Europe Aflame on YouTube](https://youtu.be/skZ_0QlGedA) (one minute, narrated)
 - **Android app:** [download the APK](https://github.com/ryanmark1867/strategy-game/releases/latest/download/europe-aflame.apk) on your phone and open it ([all releases](https://github.com/ryanmark1867/strategy-game/releases)). It is a test build for Android 8 or later: allow installs from your browser if asked, and choose "Install anyway" if Play Protect warns about an unknown app.
 
 To run it from your own copy instead, clone the repository (or download it as a zip from GitHub), then open `index.html` in Edge, Chrome or Firefox by double-clicking it. From PowerShell, in the repository folder:
