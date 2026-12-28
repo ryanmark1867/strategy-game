@@ -62,6 +62,7 @@ The game also works in phone and tablet browsers (Chrome on Android, Safari on i
 - `manifest.webmanifest`, `icons/`: web app manifest and icons
 - `tools/make-icons.py`: draws the icons (`python tools/make-icons.py`, needs Pillow)
 - `app/`: the Android app (see below)
+- `tools/sim.js`: plays whole games computer against computer, with no browser, to check balance after a rule change: `node tools/sim.js 1939-09 5` (about 30 seconds a game)
 - `tools/build-map.js`: regenerates `js/mapdata.js` from Natural Earth 1:50m admin-0 countries (public domain): `node tools/build-map.js ne_50m_admin_0_countries.geojson`
 
 ## Android app

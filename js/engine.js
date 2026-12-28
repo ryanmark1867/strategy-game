@@ -457,17 +457,24 @@ function supplyMap(p) {
 const adjEnemy = u => NB[u.h].some(n => n >= 0 && enemyAt(n, u.o));
 
 // ---------- production ----------
-const BASE_INCOME = { GER: 2, ITA: 1, UK: 6, FRA: 1, USSR: 5, USA: 10 };
+const BASE_INCOME = { GER: 8, ITA: 1, UK: 6, FRA: 1, USSR: 5, USA: 10 };
+const PEACE_SAVINGS = 2;
+const atPeace = p => !belligerent(p) && !MINORS.some(m => G.minors[m].alive && atWar(m, p));
+// economic balance levers (tuned with computer-vs-computer games: node tools/sim.js): share of a conquered city's value its holder
+// receives, US income at war, and the Soviet multiplier while its industry relocates east (to end 1942)
+const ECON = { conquered: 1, usaWar: 24, ussrEarly: 0.85 };
 function income(p) {
-  let v = BASE_INCOME[p];
-  if (p === 'USA' && belligerent('USA')) v = 30;
+  let v = BASE_INCOME[p], conq = 0;
+  if (p === 'USA' && belligerent('USA')) v = ECON.usaWar;
   if (G.powers[p].exile) v += 4;
-  const peace = !belligerent(p) && !MINORS.some(m => G.minors[m].alive && atWar(m, p));
+  const peace = atPeace(p);
   for (const h of CITY_HEXES) {
     const c = G.ctrl[h]; if (!c || leader(c) !== p || enemyAt(h, p)) continue;
     const nf = natFaction(CITY[h].nat);
-    v += (nf === p || allied(nf, p)) ? CITY[h].value : Math.floor(CITY[h].value / 2);
+    if (nf === p || allied(nf, p)) v += CITY[h].value; else conq += CITY[h].value;
   }
+  v += Math.floor(conq * ECON.conquered);
+  if (p === 'USSR' && !peace && G.date.y < 1943) v = Math.round(v * ECON.ussrEarly);
   return peace ? Math.floor(v / 2) : v;
 }
 function buildHexes(p, t) {
@@ -642,7 +649,11 @@ function beginPowerTurn() {
   const p = curPower();
   if (!G.powers[p].alive) return advanceTurn();
   G.phase = 'move'; G.seaMoves = 0; clearUndo();
-  const inc = income(p); G.powers[p].treasury += inc;
+  const inc = income(p), before = G.powers[p].treasury; G.powers[p].treasury += inc;
+  // a power at peace cannot build up a war chest: income that would take savings past
+  // PEACE_SAVINGS turns of income is lost (money already in the treasury is kept)
+  const cap = PEACE_SAVINGS * inc;
+  if (atPeace(p) && G.powers[p].treasury > cap) G.powers[p].treasury = Math.max(before, cap);
   deliverBuilds(p);
   const sup = supplyMap(p);
   for (const u of G.units.slice()) {
