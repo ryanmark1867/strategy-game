@@ -4,6 +4,7 @@
 // Prints one JSON line per game: winner, end date, builds, losses and key events.
 // Optional: ECON='{conquered:0.75}' overrides the income levers in js/engine.js; CODE='...' runs any
 // setup code first (e.g. CODE='BASE_INCOME.GER=6'); OUT=<folder> also saves a monthly trace per game.
+// LUCK=1 plays with the optional luck-in-combat rule.
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..');
 const [scen, nGames, monthsArg] = process.argv.slice(2);
@@ -29,7 +30,7 @@ function runGame(seed) {
       `, ctx);
     if (process.env.ECON) vm.runInContext('Object.assign(ECON, ' + process.env.ECON + ')', ctx);
     if (process.env.CODE) vm.runInContext(process.env.CODE, ctx);
-    vm.runInContext(`newGame(${JSON.stringify(scen)}, []);`, ctx);
+    vm.runInContext(`newGame(${JSON.stringify(scen)}, [], { luck: ${!!process.env.LUCK} });`, ctx);
     const t0 = Date.now();
     const iv = setInterval(() => {
       const G = vm.runInContext('G', ctx);

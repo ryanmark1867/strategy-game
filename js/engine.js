@@ -186,7 +186,19 @@ function ctrlPassable(h, f) { const c = G.ctrl[h]; if (!c) return true; return c
 const LAND_COST = { c: 1, d: 1, f: 2, s: 3, m: 3 };
 const isPort = h => !!CITY[h] && COASTAL[h];
 function controller(u) { const l = leader(u.o); return isPower(l) ? l : null; }
-function navalSupport(h, f) { return G.units.some(u => dom(u) === 'sea' && u.t !== 'sub' && (u.o === f || allied(u.o, f)) && hexDist(u.h, h) <= 2); }
+// an amphibious landing needs friendly surface warships within 2 hexes that outnumber the enemy's
+// there, or (with at least one warship present) a friendly fighter within 4 hexes as air cover
+// landing on the home country of an enemy great power (Sea Lion) needs command of the surrounding
+// seas: more friendly than enemy surface warships within 6 hexes, with no substitute for air cover
+const enemyHome = (h, f) => { const home = natFaction(NAT[h]); return POWERS.includes(home) && isEnemy(home, f) && G.powers[home].alive; };
+function navalSupport(h, f) {
+  const near = (u, r) => hexDist(u.h, h) <= r, mine = u => u.o === f || allied(u.o, f);
+  const count = r => { const war = G.units.filter(u => dom(u) === 'sea' && u.t !== 'sub' && near(u, r)); return [war.filter(mine).length, war.filter(u => isEnemy(u.o, f)).length]; };
+  const [F, E] = count(2);
+  if (!F) return false;
+  if (enemyHome(h, f)) { const [F6, E6] = count(6); return F6 > E6; }
+  return F > E || G.units.some(u => u.t === 'ftr' && mine(u) && near(u, 4));
+}
 function seaMovesAllowed(p) { return Math.max(1, G.units.filter(u => controller(u) === p && dom(u) === 'sea' && u.t !== 'sub').length); }
 
 // reachable destinations: { dests: Map(hex -> {cost, mode}), prev: Map }
@@ -242,7 +254,7 @@ function reach(u) {
         if (n < 0) continue;
         if (!isLand(n)) { if (!seen.has(n) && !enemyAt(n, f)) { seen.set(n, step + 1); next.push(n); } continue; }
         if (n === u.h || dests.has(n) || enemyAt(n, f)) continue;
-        if (friendlyCtrl(n, f)) { if (stackOK(n, f, 'land')) dests.set(n, { cost: u.mp, mode: 'sea' }); }
+        if (friendlyCtrl(n, f)) { if (stackOK(n, f, 'land') && (!enemyHome(n, f) || navalSupport(n, f))) dests.set(n, { cost: u.mp, mode: 'sea' }); }
         else if (isEnemy(G.ctrl[n], f) && navalSupport(n, f)) dests.set(n, { cost: u.mp, mode: 'inv' });
       }
       frontier = next;
@@ -266,7 +278,7 @@ function moveUnit(u, dest) {
   u.h = dest; u.moved = true;
   if (e.mode === 'sea' && dom(u) === 'land' || e.mode === 'inv') {
     u.mp = 0; G.seaMoves++; capture(dest, u);
-    if (e.mode === 'inv') log(`${FACTIONS[u.o].name} ${UNIT_TYPES[u.t].name.toLowerCase()} makes an amphibious landing.`, 'cmb');
+    if (e.mode === 'inv') { u.landed = true; log(`${FACTIONS[u.o].name} ${UNIT_TYPES[u.t].name.toLowerCase()} makes an amphibious landing.`, 'cmb'); }
   } else u.mp -= e.cost;
   reindex();
   if (e.mode === 'overrun') { u.mp = 0; overrun(dest, u); }
@@ -283,13 +295,20 @@ function terrainBonus(h) {
   if (FORT[h]) b = Math.max(b, 3);
   return b;
 }
-const effAtt = a => a.oos ? Math.max(1, Math.floor(a.a / 2)) : a.a;
+// out of supply, or landed from the sea this turn: half attack
+const effAtt = a => a.oos || a.landed ? Math.max(1, Math.floor(a.a / 2)) : a.a;
 // attack strength against a particular defender, with the doubling rules
 function attStr(a, d) {
   let v = effAtt(a);
   if (a.t === 'art' && hexDist(a.h, d.h) === 2) v *= 2; // artillery bombardment from one hex away
-  if (a.t === 'bmr' && dom(d) !== 'air' && !unitsAt(d.h).some(x => x.t === 'ftr' && isEnemy(x.o, a.o))) v *= 2; // no fighter cover
+  if (a.t === 'bmr' && bomberDoubles(a, d.h)) v *= 2;
   return v;
+}
+// bombers attack at double strength only against units in the open (clear or desert terrain, or ships
+// at sea) with no enemy fighters in the hex: cities, fortresses and rough terrain give cover
+function bomberDoubles(a, h) {
+  if (unitsAt(h).some(x => x.t === 'ftr' && isEnemy(x.o, a.o))) return false;
+  return !isLand(h) || (!CITY[h] && !FORT[h] && (TER[h] === 'c' || TER[h] === 'd'));
 }
 function effDef(d) { let v = d.d; if (dom(d) === 'land' && isLand(d.h)) v += terrainBonus(d.h); return v; }
 function canAttack(a, d) {
@@ -320,21 +339,27 @@ function outcomeText(diff, attA, defD) {
   if (diff > 0) return defD - diff <= 0 ? 'defender eliminated' : `defender's defence −${diff}`;
   return 'no effect';
 }
+// optional rule "luck in combat": a die roll shifts each result by -2 to +2 (1: -2, 2: -1, 3-4: 0, 5: +1, 6: +2)
+const LUCK_ROLL = [-2, -1, 0, 0, 1, 2];
+const luckOn = () => !!(G.opts && G.opts.luck);
+const rollLuck = () => luckOn() ? LUCK_ROLL[Math.floor(Math.random() * 6)] : 0;
+const luckNote = () => luckOn() ? ' (luck may shift it by up to 2)' : '';
+const rollText = r => luckOn() ? `, luck ${r > 0 ? '+' : ''}${r}` : '';
 function predict(a, d) {
   const A = attStr(a, d), D = effDef(d, a), diff = A - D;
-  return { A, D, diff, text: outcomeText(diff, a.a, d.d) };
+  return { A, D, diff, text: outcomeText(diff, a.a, d.d) + luckNote() };
 }
 function removeUnit(u) { G.units = G.units.filter(x => x !== u); }
 function attack(a, d) {
   if (!canAttack(a, d)) return null;
   clearUndo();
-  const r = predict(a, d); a.at = true;
+  const p0 = predict(a, d), roll = rollLuck(), r = { ...p0, roll, diff: p0.diff + roll }; a.at = true;
   const an = `${FACTIONS[a.o].name} ${UNIT_TYPES[a.t].name}`, dn = `${FACTIONS[d.o].name} ${UNIT_TYPES[d.t].name}`;
   let elimA = false, elimD = false;
   if (r.diff < 0) { a.a += r.diff; if (a.a <= 0) { elimA = true; removeUnit(a); } }
   else if (r.diff > 0) { d.d -= r.diff; if (d.d <= 0) { elimD = true; removeUnit(d); } }
   reindex();
-  log(`${an} (${r.A}) attacks ${dn} (${r.D}): ${r.diff > 0 ? '+' : ''}${r.diff} → ${elimA ? 'attacker eliminated' : elimD ? 'defender eliminated' : r.diff < 0 ? `attacker's attack reduced to ${a.a}` : r.diff > 0 ? `defender's defence reduced to ${d.d}` : 'no effect'}.`, 'cmb');
+  log(`${an} (${r.A}) attacks ${dn} (${r.D})${rollText(roll)}: ${r.diff > 0 ? '+' : ''}${r.diff} → ${elimA ? 'attacker eliminated' : elimD ? 'defender eliminated' : r.diff < 0 ? `attacker's attack reduced to ${a.a}` : r.diff > 0 ? `defender's defence reduced to ${d.d}` : 'no effect'}.`, 'cmb');
   let advanced = false;
   if (elimD && !elimA && dom(a) === 'land' && hexDist(a.h, d.h) === 1 && isLand(d.h) && !unitsAt(d.h).some(u => isEnemy(u.o, a.o)) && stackOK(d.h, a.o, 'land') && ctrlPassable(d.h, a.o)) {
     a.h = d.h; capture(d.h, a); reindex(); advanced = true;
@@ -353,6 +378,7 @@ function royaleAttackers(h, p) {
   return out;
 }
 function royaleDefenders(h, f) { return unitsAt(h).filter(d => isEnemy(d.o, f)); }
+const royaleText = (diff, sumA, sumD) => diff < 0 ? (sumA + diff <= 0 ? 'all attackers eliminated' : `attackers lose ${-diff} attack`) : diff > 0 ? (sumD - diff <= 0 ? 'all defenders eliminated' : `defenders lose ${diff} defence`) : 'no effect';
 function predictRoyale(h, p, only) {
   const atts = only || royaleAttackers(h, p); const defs = atts.length ? royaleDefenders(h, atts[0].o) : [];
   if (atts.length < 2 || !defs.length) return null;
@@ -361,8 +387,8 @@ function predictRoyale(h, p, only) {
   const D = defs.reduce((s, d) => s + d.d, 0) + (defs.some(d => dom(d) === 'land') ? terrainBonus(h) : 0);
   const diff = A - D;
   const sumA = atts.reduce((s, a) => s + a.a, 0), sumD = defs.reduce((s, d) => s + d.d, 0);
-  const text = diff < 0 ? (sumA + diff <= 0 ? 'all attackers eliminated' : `attackers lose ${-diff} attack`) : diff > 0 ? (sumD - diff <= 0 ? 'all defenders eliminated' : `defenders lose ${diff} defence`) : 'no effect';
-  return { atts, defs, A, D, diff, text };
+  const text = royaleText(diff, sumA, sumD) + luckNote();
+  return { atts, defs, A, D, diff, text, sumA, sumD };
 }
 // losses are taken weakest unit first: it loses points until eliminated, then the next one
 function applyLosses(list, n, key) {
@@ -372,7 +398,8 @@ function applyLosses(list, n, key) {
   return dead;
 }
 function royale(h, p, only) {
-  const r = predictRoyale(h, p, only); if (!r) return null;
+  const r0 = predictRoyale(h, p, only); if (!r0) return null;
+  const roll = rollLuck(), r = { ...r0, roll, diff: r0.diff + roll }; r.text = royaleText(r.diff, r.sumA, r.sumD);
   clearUndo();
   for (const a of r.atts) a.at = true;
   let dead = [];
@@ -380,7 +407,7 @@ function royale(h, p, only) {
   else if (r.diff > 0) dead = applyLosses(r.defs, r.diff, 'd');
   reindex();
   const cleared = !royaleDefenders(h, r.atts[0].o).length;
-  log(`Battle royale at ${CITY[h] ? CITY[h].name : 'hex ' + h}: ${r.atts.length} units (${r.A}) against ${r.defs.length} (${r.D}): ${r.diff > 0 ? '+' : ''}${r.diff} → ${dead.length ? `${dead.length} ${r.diff < 0 ? 'attacking' : 'defending'} unit${dead.length > 1 ? 's' : ''} eliminated` : r.text}.`, 'cmb');
+  log(`Battle royale at ${CITY[h] ? CITY[h].name : 'hex ' + h}: ${r.atts.length} units (${r.A}) against ${r.defs.length} (${r.D})${rollText(roll)}: ${r.diff > 0 ? '+' : ''}${r.diff} → ${dead.length ? `${dead.length} ${r.diff < 0 ? 'attacking' : 'defending'} unit${dead.length > 1 ? 's' : ''} eliminated` : r.text}.`, 'cmb');
   let advanced = 0;
   if (cleared && isLand(h)) {
     for (const a of r.atts.filter(a => G.units.includes(a) && dom(a) === 'land' && hexDist(a.h, h) === 1).sort((x, y) => y.a - x.a)) {
@@ -447,13 +474,25 @@ function supplyMap(p) {
     const enemyNavy = NB[h].some(n => n >= 0 && unitsAt(n).some(u => dom(u) === 'sea' && isEnemy(u.o, p)));
     if (allied(nf, p) || nf === p || (COASTAL[h] && !enemyNavy)) { S.add(h); q.push(h); }
   }
-  while (q.length) {
-    const h = q.pop();
-    if (inZOC(h, p) && !unitsAt(h).some(u => dom(u) === 'land' && allied(u.o, p))) continue;
-    for (const n of NB[h]) if (n >= 0 && isLand(n) && !S.has(n) && friendlyCtrl(n, p) && !enemyAt(n, p)) { S.add(n); q.push(n); }
+  // supply runs any distance along railways, but at most SUPPLY_RANGE hexes away from a source or a
+  // railway it can use (inland desert hexes count double; the coast road does not): cheapest-path search with costs 0 (rail), 1 or 2
+  const cost = new Map([...S].map(h => [h, 0]));
+  const buckets = [q.slice()];
+  for (let c = 0; c < buckets.length; c++) {
+    for (const h of buckets[c] || []) {
+      if (cost.get(h) !== c) continue;
+      if (inZOC(h, p) && !unitsAt(h).some(u => dom(u) === 'land' && allied(u.o, p))) continue;
+      for (const n of NB[h]) {
+        if (n < 0 || !isLand(n) || !friendlyCtrl(n, p) || enemyAt(n, p)) continue;
+        const nc = c + (RAIL_EDGE.has(edgeKey(h, n)) ? 0 : TER[n] === 'd' && !COASTAL[n] ? 2 : 1);
+        if (nc > SUPPLY_RANGE || (cost.has(n) && cost.get(n) <= nc)) continue;
+        cost.set(n, nc); S.add(n); (buckets[nc] = buckets[nc] || []).push(n);
+      }
+    }
   }
   return S;
 }
+const SUPPLY_RANGE = 6;
 const adjEnemy = u => NB[u.h].some(n => n >= 0 && enemyAt(n, u.o));
 
 // ---------- production ----------
@@ -463,6 +502,15 @@ const atPeace = p => !belligerent(p) && !MINORS.some(m => G.minors[m].alive && a
 // economic balance levers (tuned with computer-vs-computer games: node tools/sim.js): share of a conquered city's value its holder
 // receives, US income at war, and the Soviet multiplier while its industry relocates east (to end 1942)
 const ECON = { conquered: 1, usaWar: 24, ussrEarly: 0.85 };
+// difficulty: computer powers on the other side from the human players get less (Easy) or more (Hard) income
+const DIFFICULTY = { easy: { name: 'Easy', mult: 0.75 }, normal: { name: 'Normal', mult: 1 }, hard: { name: 'Hard', mult: 1.25 } };
+const sideOf = p => AXIS.includes(p) ? 'Axis' : 'Allies';
+function handicap(p) {
+  const lvl = DIFFICULTY[(G.opts && G.opts.difficulty) || 'normal'] || DIFFICULTY.normal;
+  if (!G.humans.length || isHuman(p)) return 1;
+  const sides = new Set(G.humans.map(sideOf));
+  return sides.size === 1 && !sides.has(sideOf(p)) ? lvl.mult : 1;
+}
 function income(p) {
   let v = BASE_INCOME[p], conq = 0;
   if (p === 'USA' && belligerent('USA')) v = ECON.usaWar;
@@ -475,6 +523,7 @@ function income(p) {
   }
   v += Math.floor(conq * ECON.conquered);
   if (p === 'USSR' && !peace && G.date.y < 1943) v = Math.round(v * ECON.ussrEarly);
+  v = Math.round(v * handicap(p));
   return peace ? Math.floor(v / 2) : v;
 }
 function buildHexes(p, t) {
@@ -487,11 +536,16 @@ function buildHexes(p, t) {
     if (!ok || enemyAt(h, p)) continue;
     if (d === 'sea' && !COASTAL[h]) continue;
     if (d !== 'sea' && !stackOK(h, p, d, 1 + queuedAt(h, d))) continue;
+    if (startedAt(h, p) >= cityBuildLimit(h, p)) continue;
     out.push(h);
   }
   if (p === 'USA' && d === 'sea') for (let r = 0; r < ROWS; r++) { const h = r * COLS; if (!isLand(h) && LL[h][1] > 40 && LL[h][1] < 57) out.push(h); }
   return out;
 }
+// each city may start CITY_BUILDS new units a turn (a capital CAPITAL_BUILDS), so production is spread out
+const CITY_BUILDS = 1, CAPITAL_BUILDS = 2;
+const cityBuildLimit = (h, p) => h === capitalHex(p) ? CAPITAL_BUILDS : CITY_BUILDS;
+const startedAt = (h, p) => (G.queue || []).filter(q => q.h === h && q.o === p && q.fresh).length;
 function queuedAt(h, d) { return (G.queue || []).filter(q => q.h === h && UNIT_TYPES[q.t].dom === d).length; }
 function canBuildType(p, t) { return G.phase === 'move' && G.powers[p].treasury >= UNIT_TYPES[t].cost && buildHexes(p, t).length > 0; }
 function build(p, t, h) {
@@ -499,7 +553,7 @@ function build(p, t, h) {
   pushUndo();
   G.powers[p].treasury -= UNIT_TYPES[t].cost;
   if (!G.queue) G.queue = [];
-  const q = { t, o: p, h, left: BUILD_TIME[t] || 1 }; G.queue.push(q);
+  const q = { t, o: p, h, left: BUILD_TIME[t] || 1, fresh: !!CITY[h] }; G.queue.push(q);
   log(`${FACTIONS[p].name} orders ${UNIT_TYPES[t].name.toLowerCase()} at ${CITY[h] ? CITY[h].name : 'the Atlantic edge'}: ready in ${q.left} month${q.left > 1 ? 's' : ''}.`, 'bld');
   return q;
 }
@@ -623,10 +677,10 @@ function placeUnit(f, t, lon, lat) {
   }
   console.warn('could not place', f, t, lon, lat); return null;
 }
-function newGame(scenKey, humans) {
+function newGame(scenKey, humans, opts = {}) {
   const sc = SCENARIOS[scenKey];
   G = { scen: scenKey, date: { y: sc.y, m: sc.m }, idx: 0, phase: 'move', ctrl: NAT.map(n => n ? natFaction(n) : ''), units: [], nextId: 1, war: {},
-    powers: {}, minors: {}, log: [], seaMoves: 0, over: null, humans: humans.slice(), flags: {}, queue: [] };
+    powers: {}, minors: {}, log: [], seaMoves: 0, over: null, humans: humans.slice(), flags: {}, queue: [], opts: { luck: !!opts.luck, difficulty: DIFFICULTY[opts.difficulty] ? opts.difficulty : 'normal' } };
   for (const p of POWERS) G.powers[p] = { alive: true, treasury: sc.treasury[p] || 0, exile: (sc.exile || []).includes(p) };
   for (const m of MINORS) G.minors[m] = { alive: m !== 'VIC', ally: (sc.minorAllies || {})[m] || null };
   for (const m of sc.removeMinors || []) G.minors[m].alive = false;
@@ -638,6 +692,8 @@ function newGame(scenKey, humans) {
   for (const [f, t, n, lon, lat] of sc.units) { if (!factionAlive(f)) continue; for (let k = 0; k < n; k++) placeUnit(f, t, lon, lat); }
   G.log = [];
   log(`Scenario: ${sc.title}. ${sc.blurb}`, 'big');
+  if (G.humans.length) log(`Difficulty: ${DIFFICULTY[G.opts.difficulty].name}.`, 'big');
+  if (G.opts.luck) log('Optional rule: luck in combat.', 'big');
   beginPowerTurn();
 }
 
@@ -654,11 +710,12 @@ function beginPowerTurn() {
   // PEACE_SAVINGS turns of income is lost (money already in the treasury is kept)
   const cap = PEACE_SAVINGS * inc;
   if (atPeace(p) && G.powers[p].treasury > cap) G.powers[p].treasury = Math.max(before, cap);
+  for (const q of G.queue || []) if (q.o === p) q.fresh = false;
   deliverBuilds(p);
   const sup = supplyMap(p);
   for (const u of G.units.slice()) {
     if (controller(u) !== p) continue;
-    u.at = false; u.nw = false; u.moved = false;
+    u.at = false; u.nw = false; u.moved = false; u.landed = false;
     const inS = (dom(u) === 'sea' && !isLand(u.h)) || sup.has(u.h);
     if (inS) { u.oos = false; if (!adjEnemy(u)) { u.a = Math.min(u.ma, u.a + 1); u.d = Math.min(u.md, u.d + 1); } }
     else { u.oos = true; u.d -= 1; if (u.d <= 0) { removeUnit(u); log(`${FACTIONS[u.o].name} ${UNIT_TYPES[u.t].name.toLowerCase()} is lost: out of supply.`, 'cmb'); continue; } }

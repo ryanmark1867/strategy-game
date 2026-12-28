@@ -50,13 +50,15 @@ const AI = (() => {
     let budget = bel ? P.treasury : (P.treasury > 30 ? UNIT_TYPES.inf.cost : 0);
     if (!bel && p === 'USA') return;
     const naval = ['UK', 'USA', 'ITA'].includes(p);
+    const enemyBmr = G.units.filter(u => u.t === 'bmr' && isEnemy(u.o, p)).length, ownFtr = G.units.filter(u => u.t === 'ftr' && u.o === p).length;
     let guard = 0;
-    while (guard++ < 12) {
+    while (guard++ < 20) {
       const r = Math.random(); let t;
       if (!bel) t = 'inf';
       else if (naval && r < 0.15) t = Math.random() < 0.5 ? 'dd' : (p === 'ITA' ? 'sub' : 'bb');
       else if (r < 0.5) t = 'inf'; else if (r < 0.72) t = 'arm'; else if (r < 0.84) t = 'art'; else if (r < 0.93) t = 'ftr'; else t = 'bmr';
       if (p === 'GER' && bel && r < 0.08) t = 'sub';
+      if (bel && t !== 'inf' && enemyBmr > ownFtr && Math.random() < 0.5) t = 'ftr'; // answer enemy bombers with fighters
       if (UNIT_TYPES[t].cost > budget) { if (budget >= UNIT_TYPES.inf.cost) t = 'inf'; else break; }
       const hs = buildHexes(p, t); if (!hs.length) { if (t === 'inf') break; continue; }
       hs.sort((a, b) => fieldOrNear(field, a, p) - fieldOrNear(field, b, p) + (Math.random() - 0.5) * 4);
@@ -122,7 +124,7 @@ const AI = (() => {
     return false;
   }
 
-  function scoreLand(u, h, e, field) {
+  function scoreLand(u, h, e, field, obj) {
     const f = u.o; let s = 0;
     const fd = field[h];
     s -= (isFinite(fd) ? fd : 60) * 2;
@@ -131,16 +133,43 @@ const AI = (() => {
     const friends = unitsAt(h).filter(x => x !== u && dom(x) === 'land' && allied(x.o, f)).length; s += Math.min(friends, 2) * 0.8;
     const th = adjEnemyStrength(h, f);
     s -= Math.max(0, th.maxA - (u.d + tb)) * 1.5;
-    s += bestAttackFrom(u, h) * 1.2;
-    if (e && e.mode === 'inv') s -= 4 + th.sum * 0.4; // landings are risky
+    const atk = bestAttackFrom(u, h); s += atk * 1.2;
+    // concentrate: units near the main objective close in on it
+    if (obj >= 0 && hexDist(u.h, obj) <= 15) s -= hexDist(h, obj) * 0.6;
+    // armour waits behind the line unless it has an attack to make
+    if (u.t === 'arm' && th.sum > 0 && atk <= 0) s -= 2;
+    // landings: risky against defenders, worth it on an empty coast next to an enemy city
+    if (e && e.mode === 'inv') {
+      s -= th.sum ? 4 + th.sum * 0.5 : 1;
+      if (NB[h].some(n => n >= 0 && CITY[n] && isEnemy(G.ctrl[n], f) && !unitsAt(n).some(x => dom(x) === 'land' && isEnemy(x.o, f)))) s += 4;
+    }
     if (e && e.mode === 'sea' && h !== u.h) s -= 1;
     if (e && e.mode === 'overrun') s += 4 + unitsAt(h).filter(x => isEnemy(x.o, f)).length * 2; // free capture, enemy aircraft and ships driven off
     return s + Math.random() * 0.5;
   }
 
+  // the main objective: an enemy-held city reachable over land, worth the most for the least distance
+  // from our army; kept from turn to turn while it is still worth taking, so the effort is not scattered
+  function objective(p, field, mine) {
+    const land = mine.filter(u => dom(u) === 'land'); if (!land.length) return -1;
+    const ok = h => CITY[h] && isLand(h) && isEnemy(G.ctrl[h], p) && isFinite(field[h]) && !offLimits(land[0], h);
+    const key = 'aiobj-' + p, kept = G.flags[key];
+    if (kept !== undefined && ok(kept)) return kept;
+    let best = -1, bv = -Infinity;
+    for (const h of CITY_HEXES) {
+      if (!ok(h)) continue;
+      const ds = land.map(u => hexDist(u.h, h)).sort((a, b) => a - b).slice(0, 8);
+      const avg = ds.reduce((s, d) => s + d, 0) / ds.length; if (avg > 15) continue; // too far away to be this front's goal
+      const v = CITY[h].value * 3 + (CITY[h].obj ? 6 : 0) - avg;
+      if (v > bv) { bv = v; best = h; }
+    }
+    if (best >= 0) G.flags[key] = best; else delete G.flags[key];
+    return best;
+  }
   async function moveAll(p, field) {
     const mine = G.units.filter(u => controller(u) === p && !u.nw);
     const held = garrisonPass(p, field, mine);
+    const obj = objective(p, field, mine);
     const order = { sea: 0, land: 1, air: 2 };
     mine.sort((a, b) => order[dom(a)] - order[dom(b)] || b.m - a.m);
     // an invasion target for navies: nearest enemy coast to our ports when land units are stranded
@@ -150,8 +179,8 @@ const AI = (() => {
       let best = u.h, bs = -Infinity;
       if (dom(u) === 'land') {
         if (held.has(u.id) || garrisonNeeded(u, p, field)) continue;
-        bs = scoreLand(u, u.h, null, field);
-        for (const [h, e] of r.dests) { if (offLimits(u, h)) continue; const s = scoreLand(u, h, e, field); if (s > bs) { bs = s; best = h; } }
+        bs = scoreLand(u, u.h, null, field, obj);
+        for (const [h, e] of r.dests) { if (offLimits(u, h)) continue; const s = scoreLand(u, h, e, field, obj); if (s > bs) { bs = s; best = h; } }
       } else if (dom(u) === 'air') {
         const sc = h => (r.dests.get(h) && r.dests.get(h).mode === 'strike' && bestAttackFrom(u, h) <= 0 ? -99 : 0) + bestAttackFrom(u, h) * 2 - (isFinite(field[h]) ? field[h] : 50) * 0.15 + unitsAt(h).filter(x => dom(x) === 'land' && allied(x.o, u.o)).length * 0.5 - (adjEnemyStrength(h, u.o).maxA > u.d ? 3 : 0);
         bs = sc(u.h);
@@ -181,7 +210,7 @@ const AI = (() => {
     const sumD = defs.reduce((s, d) => s + d.d, 0);
     for (let k = 2; k <= elig.length; k++) {
       const r = predictRoyale(h, p, elig.slice(0, k));
-      if (r && r.diff >= sumD) return { atts: elig.slice(0, k), r, value: 20 + defs.reduce((s, d) => s + UNIT_VALUE(d.t), 0) + (CITY[h] && isLand(h) ? 10 + CITY[h].value * 3 : 0) - k * 2.5 };
+      if (r && r.diff - (luckOn() ? 1 : 0) >= sumD) return { atts: elig.slice(0, k), r, value: 20 + defs.reduce((s, d) => s + UNIT_VALUE(d.t), 0) + (CITY[h] && isLand(h) ? 10 + CITY[h].value * 3 : 0) - k * 2.5 };
     }
     return null;
   }

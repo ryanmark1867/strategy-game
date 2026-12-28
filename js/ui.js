@@ -362,10 +362,11 @@ function chooseTarget(h, e) {
   if (targets.length === 1 && !roy && !touchMode) return doAttack(att, targets[0]); // on touch, always confirm in the popup
   showPopup(e.clientX, e.clientY, att, targets, roy, h);
 }
+const luckTag = r => r.roll ? ` (luck ${r.roll > 0 ? '+' : '−'}${Math.abs(r.roll)})` : '';
 function doRoyale(h) {
   hidePopup(); attackerId = null;
   const r = royale(h, curPower()); if (!r) return;
-  flash(h, r.cleared ? 'Hex cleared!' : r.diff > 0 ? `Def −${r.diff}` : r.diff < 0 ? `Att −${-r.diff}` : 'No effect', r.diff > 0 ? '#ffd84d' : r.diff < 0 ? '#ff8080' : '#ddd');
+  flash(h, (r.cleared ? 'Hex cleared!' : r.diff > 0 ? `Def −${r.diff}` : r.diff < 0 ? `Att −${-r.diff}` : 'No effect') + luckTag(r), r.diff > 0 ? '#ffd84d' : r.diff < 0 ? '#ff8080' : '#ddd');
   if (r.advanced) sel.hex = h;
   refresh();
 }
@@ -379,7 +380,7 @@ function unitRight(u, e) {
 function doAttack(a, d) {
   hidePopup();
   const r = attack(a, d); if (!r) return;
-  const txt = r.elimD ? 'Destroyed!' : r.elimA ? 'Attacker lost!' : r.diff > 0 ? `Def −${r.diff}` : r.diff < 0 ? `Att −${-r.diff}` : 'No effect';
+  const txt = (r.elimD ? 'Destroyed!' : r.elimA ? 'Attacker lost!' : r.diff > 0 ? `Def −${r.diff}` : r.diff < 0 ? `Att −${-r.diff}` : 'No effect') + luckTag(r);
   flash(r.hex, txt, r.diff > 0 ? '#ffd84d' : r.diff < 0 ? '#ff8080' : '#ddd');
   const still = G.units.includes(a); if (!still || a.at) attackerId = null;
   if (r.advanced) sel.hex = a.h;
@@ -574,6 +575,7 @@ function showStart() {
   }
   const HG = $('#hotGrid'); if (!HG.children.length) for (const p of POWERS) HG.insertAdjacentHTML('beforeend', `<div class="hotrow"><span class="sw" style="background:${FACTIONS[p].color}"></span><span>${FACTIONS[p].name}</span><select data-p="${p}"><option value="h">Human</option><option value="c">Computer</option></select></div>`);
   $('#btnLoad').disabled = !localStorage.getItem('ww2hex-save');
+  if (!showStart.done) { $('#optDiff').value = localStorage.getItem('ww2hex-difficulty') || 'easy'; showStart.done = true; }
 }
 document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => { const hot = $('input[name=mode]:checked').value === 'hot'; $('#singleOpts').classList.toggle('hidden', hot); $('#hotOpts').classList.toggle('hidden', !hot); });
 $('#btnStart').onclick = () => {
@@ -582,7 +584,8 @@ $('#btnStart').onclick = () => {
   $('#startOv').classList.add('hidden'); $('#overOv').dataset.shown = '0'; lastHuman = null; colCache.clear();
   const focus = humans[0] || 'GER';
   const ch = capitalHex(focus); centerHex(ch >= 0 ? ch : capitalHex('UK'), 0.4);
-  newGame(pickScen, humans);
+  localStorage.setItem('ww2hex-difficulty', $('#optDiff').value);
+  newGame(pickScen, humans, { luck: $('#optLuck').checked, difficulty: $('#optDiff').value });
 };
 $('#btnLoad').onclick = () => {
   if (!loadGame()) return toast('No saved game.');
