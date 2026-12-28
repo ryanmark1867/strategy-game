@@ -178,6 +178,8 @@ const LIMIT = { land: 3, air: 3, sea: 99 };
 function stackCount(h, f, d) { return unitsAt(h).filter(u => dom(u) === d && (u.o === f || allied(u.o, f))).length; }
 const stackOK = (h, f, d, extra = 1) => stackCount(h, f, d) + extra <= LIMIT[d];
 const enemyAt = (h, f) => unitsAt(h).some(u => isEnemy(u.o, f));
+// a land hex held only by enemy aircraft and/or ships: ground troops can overrun it
+const overrunnable = (h, f) => isLand(h) && enemyAt(h, f) && !unitsAt(h).some(u => isEnemy(u.o, f) && dom(u) === 'land');
 function inZOC(h, f) { return NB[h].some(n => n >= 0 && isLand(n) && unitsAt(n).some(u => dom(u) === 'land' && isEnemy(u.o, f))); }
 function friendlyCtrl(h, f) { const c = G.ctrl[h]; return !!c && (c === f || allied(c, f)); }
 function ctrlPassable(h, f) { const c = G.ctrl[h]; if (!c) return true; return c === f || allied(c, f) || isEnemy(c, f); }
@@ -195,11 +197,11 @@ function reach(u) {
   const pop = () => { let bi = 0; for (let i = 1; i < pq.length; i++) if (pq[i][0] < pq[bi][0]) bi = i; return pq.splice(bi, 1)[0]; };
   while (pq.length) {
     const [c, h] = pop(); if (c > dist.get(h)) continue;
-    if (d === 'land' && h !== u.h && inZOC(h, f)) continue;
+    if (d === 'land' && h !== u.h && (inZOC(h, f) || enemyAt(h, f))) continue; // ZOC and overrun both end movement
     if (d === 'sea' && h !== u.h && isLand(h) && !isPort(h)) continue;
     for (const n of NB[h]) {
       if (n < 0) continue; let cost = 1;
-      if (d === 'land') { if (!isLand(n) || enemyAt(n, f) || !ctrlPassable(n, f)) continue; cost = LAND_COST[TER[n]]; }
+      if (d === 'land') { if (!isLand(n) || (enemyAt(n, f) && !overrunnable(n, f)) || !ctrlPassable(n, f)) continue; cost = LAND_COST[TER[n]]; }
       else if (d === 'sea') { if (enemyAt(n, f)) continue; if (isLand(n) && !(isPort(n) && friendlyCtrl(n, f))) continue; }
       else { if (isLand(n) && !ctrlPassable(n, f)) continue; }
       const nc = c + cost; if (nc > u.mp) continue;
@@ -208,7 +210,7 @@ function reach(u) {
   }
   for (const [h, c] of dist) {
     if (h === u.h) continue;
-    if (d === 'land' && stackOK(h, f, 'land')) dests.set(h, { cost: c, mode: 'land' });
+    if (d === 'land' && stackOK(h, f, 'land')) dests.set(h, { cost: c, mode: enemyAt(h, f) ? 'overrun' : 'land' });
     if (d === 'air' && !enemyAt(h, f) && stackOK(h, f, 'air')) {
       if (CITY[h] && friendlyCtrl(h, f)) dests.set(h, { cost: c, mode: 'air' }); // another airfield
       else if (NB[h].some(n => n >= 0 && enemyAt(n, f))) dests.set(h, { cost: c, mode: 'strike' }); // sortie next to the enemy
@@ -260,13 +262,14 @@ function moveUnit(u, dest) {
   const r = reach(u); const e = r.dests.get(dest); if (!e) return false;
   pushUndo();
   if (e.mode === 'rail') { u.h = dest; u.moved = true; u.mp = 0; reindex(); checkSurrenders(); return true; }
-  if (e.mode === 'land') { let h = dest; while (h !== u.h && h !== undefined) { capture(h, u); h = r.prev.get(h); } }
+  if (e.mode === 'land' || e.mode === 'overrun') { let h = dest; while (h !== u.h && h !== undefined) { capture(h, u); h = r.prev.get(h); } }
   u.h = dest; u.moved = true;
   if (e.mode === 'sea' && dom(u) === 'land' || e.mode === 'inv') {
     u.mp = 0; G.seaMoves++; capture(dest, u);
     if (e.mode === 'inv') log(`${FACTIONS[u.o].name} ${UNIT_TYPES[u.t].name.toLowerCase()} makes an amphibious landing.`, 'cmb');
   } else u.mp -= e.cost;
   reindex();
+  if (e.mode === 'overrun') { u.mp = 0; overrun(dest, u); }
   if (dom(u) === 'land' && inZOC(dest, u.o)) u.mp = 0;
   checkSurrenders();
   return true;
@@ -294,8 +297,7 @@ function canAttack(a, d) {
   if (!isEnemy(a.o, d.o)) return false;
   const dist = hexDist(a.h, d.h), da = dom(a), dd = dom(d);
   if (dist !== 1 && !(a.t === 'art' && dist === 2)) return false;
-  const landHere = unitsAt(d.h).some(x => dom(x) === 'land' && isEnemy(x.o, a.o));
-  if (da === 'land') return isLand(a.h) && isLand(d.h) && (dd === 'land' || (dd === 'air' && !landHere));
+  if (da === 'land') return isLand(a.h) && isLand(d.h) && dd === 'land'; // aircraft and ships on their own are overrun by moving in
   if (da === 'sea') {
     if (dd === 'sea') return true;
     return a.t === 'bb' && dd === 'land' && COASTAL[d.h]; // battleships bombard shore hexes
@@ -397,6 +399,24 @@ function startCombat() {
   for (const u of G.units) if (dom(u) === 'air' && controller(u) === curPower()) u.sortie = NB[u.h].some(n => n >= 0 && enemyAt(n, u.o));
 }
 function airfieldOK(h, u) { return h >= 0 && CITY[h] && friendlyCtrl(h, u.o) && !enemyAt(h, u.o) && stackOK(h, u.o, 'air'); }
+// nearest usable friendly airfield within the unit's range, or undefined
+function nearestAirfield(u, exclude = -1) {
+  const alt = CITY_HEXES.filter(h => h !== exclude && airfieldOK(h, u)).sort((a, b) => hexDist(a, u.h) - hexDist(b, u.h))[0];
+  return alt !== undefined && hexDist(alt, u.h) <= u.m ? alt : undefined;
+}
+// enemy ground troops enter a hex held only by aircraft and/or ships: they escape or are destroyed
+function overrun(h, by) {
+  const place = CITY[h] ? CITY[h].name : 'hex ' + h;
+  for (const v of unitsAt(h).filter(x => isEnemy(x.o, by.o))) {
+    const nm = `${FACTIONS[v.o].name} ${UNIT_TYPES[v.t].name.toLowerCase()}`;
+    let to;
+    if (dom(v) === 'air') to = nearestAirfield(v, h);
+    else if (dom(v) === 'sea') to = NB[h].find(n => n >= 0 && !isLand(n) && !enemyAt(n, v.o));
+    if (to !== undefined) { v.h = to; if (dom(v) === 'air') { v.base = to; v.sortie = false; } reindex(); log(`${nm} escapes from ${place} ${dom(v) === 'air' ? 'to ' + CITY[to].name : 'to sea'} as enemy troops overrun it.`, 'cmb'); }
+    else { removeUnit(v); reindex(); log(`${nm} is destroyed as enemy troops overrun ${place}.`, 'cmb'); }
+  }
+  capture(h, by);
+}
 function returnAir(p) {
   for (const u of G.units.slice()) {
     if (dom(u) !== 'air' || controller(u) !== p) continue;
@@ -405,8 +425,8 @@ function returnAir(p) {
     u.sortie = false;
     if (u.base === u.h && home) continue;
     if (airfieldOK(u.base, u)) { u.h = u.base; reindex(); continue; }
-    const alt = CITY_HEXES.filter(h => airfieldOK(h, u)).sort((a, b) => hexDist(a, u.h) - hexDist(b, u.h))[0];
-    if (alt !== undefined && hexDist(alt, u.h) <= u.m) { u.h = alt; reindex(); log(`${FACTIONS[u.o].name} ${UNIT_TYPES[u.t].name.toLowerCase()} cannot reach its airfield and diverts to ${CITY[alt].name}.`, 'cmb'); }
+    const alt = nearestAirfield(u);
+    if (alt !== undefined) { u.h = alt; reindex(); log(`${FACTIONS[u.o].name} ${UNIT_TYPES[u.t].name.toLowerCase()} cannot reach its airfield and diverts to ${CITY[alt].name}.`, 'cmb'); }
     else { removeUnit(u); reindex(); log(`${FACTIONS[u.o].name} ${UNIT_TYPES[u.t].name.toLowerCase()} has no airfield to return to and is lost.`, 'cmb'); }
   }
 }

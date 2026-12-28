@@ -165,7 +165,7 @@ function drawStack(h, [x, y], R) {
   if (list.length > 1) { const bx = x + s / 2 + n * off, by = y - s / 2 - n * off + R * 0.08; ctx.beginPath(); ctx.arc(bx, by, Math.max(6, s * 0.2), 0, 7); ctx.fillStyle = '#111'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.max(9, s * 0.24)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(list.length, bx, by + 0.5); }
 }
 const GAUGE_COL = { standard: '#3b2f2a', Russian: '#8a1c1c', Iberian: '#1f5f8a', Irish: '#2f6b2f' };
-const REACH_COL = { land: 'rgba(255,235,80,.42)', sea: 'rgba(60,220,230,.42)', inv: 'rgba(255,120,30,.45)', air: 'rgba(255,235,80,.42)', strike: 'rgba(255,90,90,.40)', rail: 'rgba(190,120,255,.40)' };
+const REACH_COL = { land: 'rgba(255,235,80,.42)', sea: 'rgba(60,220,230,.42)', inv: 'rgba(255,120,30,.45)', air: 'rgba(255,235,80,.42)', strike: 'rgba(255,90,90,.40)', overrun: 'rgba(255,60,60,.50)', rail: 'rgba(190,120,255,.40)' };
 function ghostUnit(q) { const s = unitStats(q.t, q.o, G.date.y); return { t: q.t, o: q.o, a: s.a, d: s.d, ma: s.a, md: s.d, m: s.m, oos: false }; }
 function drawGhost(q, x, y, R, k) {
   const alone = !unitsAt(q.h).length, s = Math.max(6, alone ? R * 0.9 : R * 0.6);
@@ -407,7 +407,7 @@ function updateTip(h, mx, my) {
   const att = G && G.units.find(u => u.id === attackerId);
   if (att && h >= 0 && G.phase === 'combat') { const ts = unitsAt(h).filter(d => canAttack(att, d)); if (ts.length) text = ts.map(d => `${uName(d)}: ${predict(att, d).A} vs ${predict(att, d).D} → ${predict(att, d).text}`).join('<br>'); }
   if (!text && h >= 0 && G && G.phase === 'combat' && canAct() && unitsAt(h).some(d => isEnemy(d.o, curPower()))) { const r = predictRoyale(h, curPower()); if (r) text = `Battle royale possible: ${r.A} vs ${r.D} (${rc()})`; }
-  if (!text && h >= 0 && reachInfo && reachInfo.has(h)) text = { land: 'Move here', sea: 'Sea transport here (ends movement)', inv: 'Amphibious invasion here', air: 'Fly to this airfield', strike: 'Fly here to attack next to the enemy (returns to base after combat)', rail: 'Move by rail (ends movement)' }[reachInfo.get(h)] || 'Move here';
+  if (!text && h >= 0 && reachInfo && reachInfo.has(h)) text = { land: 'Move here', sea: 'Sea transport here (ends movement)', inv: 'Amphibious invasion here', air: 'Fly to this airfield', strike: 'Fly here to attack next to the enemy (returns to base after combat)', rail: 'Move by rail (ends movement)', overrun: 'Overrun: enemy aircraft and ships here must flee or are destroyed (ends movement)' }[reachInfo.get(h)] || 'Move here';
   if (!text && h >= 0 && G && (G.queue || []).some(q => q.h === h)) text = (G.queue || []).filter(q => q.h === h).map(q => `${FACTIONS[q.o].name} ${UNIT_TYPES[q.t].name.toLowerCase()} ready in ${q.left} month${q.left > 1 ? 's' : ''}`).join('<br>');
   if (!text && h >= 0 && CITY[h]) text = `${CITY[h].name}${G ? ' — ' + FACTIONS[G.ctrl[h]].name : ''}`;
   if (text) { tip.innerHTML = text; tip.style.display = 'block'; tip.style.left = (mx + 14) + 'px'; tip.style.top = (my + 10) + 'px'; } else tip.style.display = 'none';

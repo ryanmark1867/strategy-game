@@ -134,6 +134,7 @@ const AI = (() => {
     s += bestAttackFrom(u, h) * 1.2;
     if (e && e.mode === 'inv') s -= 4 + th.sum * 0.4; // landings are risky
     if (e && e.mode === 'sea' && h !== u.h) s -= 1;
+    if (e && e.mode === 'overrun') s += 4 + unitsAt(h).filter(x => isEnemy(x.o, f)).length * 2; // free capture, enemy aircraft and ships driven off
     return s + Math.random() * 0.5;
   }
 
