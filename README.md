@@ -3,7 +3,7 @@
 A browser-based grand-strategy wargame of the Second World War in Europe, North Africa and the Middle East.
 It is a static web app (HTML, CSS and plain JavaScript on a canvas) with no build step and no backend.
 
-<p align="center"><img src="docs/western-front-screenshot.jpg" alt="The hex map of Western Europe in the game: Britain, France, the Low Countries, western Germany, Switzerland and northern Italy, with unit counters, cities and the 1939 rail network" width="600"></p>
+<p align="center"><img src="docs/attack.gif" alt="An attack in the game, September 1939: a German armoured unit is selected, the enemy hexes it can reach turn red, a battle royale is launched on Poznań, and the city falls" width="600"></p>
 <p align="center"><em>The Western Front: France, the Low Countries, western Germany and the Alps, with the 1939 rail network.</em></p>
 
 ## Trailer
