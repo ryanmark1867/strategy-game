@@ -78,6 +78,10 @@ npm run apk
 
 This copies the game into `app/www/`, syncs it into the Android project and builds `app/android/app/build/outputs/apk/debug/app-debug.apk`, which you can install on a phone directly. After changing the game, run `npm run apk` again. `npm run icons` regenerates the Android icons and splash screen from `app/assets/`. A Play Store release needs a signed bundle (`npm run bundle`) and a Play developer account.
 
+## Background article
+
+For more information about how this game was put together, see the [background article](https://medium.com/@markryan-69718/vibe-coding-a-ww2-strategy-game-with-claude-code-f67ec2f804d2?sharedUserId=markryan-69718) that describes the origin of the game and how Claude Code was used to help create and update the game.
+
 ## Privacy
 
 The Android app collects no usage data. The web version counts anonymous usage with GoatCounter, without cookies. Feedback that players choose to send with the Feedback button is posted anonymously as a public issue in this repository. See the [privacy policy](https://ryanmark1867.github.io/strategy-game/privacy.html).
