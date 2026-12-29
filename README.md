@@ -1,4 +1,4 @@
-# Europe Aflame — WW2 hex strategy game
+# Europe Aflame - WW2 Grand Strategy Game
 
 A browser-based grand-strategy wargame of the Second World War in Europe, North Africa and the Middle East.
 It is a static web app (HTML, CSS and plain JavaScript on a canvas) with no build step and no backend.
